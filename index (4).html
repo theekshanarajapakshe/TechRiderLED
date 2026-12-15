@@ -1,0 +1,2980 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>LEDWall Pro — A–Z LED Wall Mapper, Power/Signal Calculator &amp; Tech Rider</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace'],
+          },
+          colors: {
+            surface: {
+              950: '#090b10',
+              900: '#0f131a',
+              850: '#151a24',
+              800: '#1c2331',
+              700: '#273144',
+            }
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    body { font-family: 'Inter', system-ui, sans-serif; background-color: #090b10; color: #e2e8f0; }
+    .mono { font-family: 'JetBrains Mono', monospace; }
+    /* Custom scrollbar */
+    ::-webkit-scrollbar { width: 7px; height: 7px; }
+    ::-webkit-scrollbar-track { background: #0f131a; }
+    ::-webkit-scrollbar-thumb { background: #273144; border-radius: 4px; }
+    ::-webkit-scrollbar-thumb:hover { background: #3b4963; }
+
+    /* Print styles for Full Tech Rider */
+    @media print {
+      body { background: #ffffff !important; color: #111827 !important; }
+      header, #main-nav, #wall-tabs-bar, .no-print { display: none !important; }
+      #view-rider { display: block !important; padding: 0 !important; margin: 0 !important; }
+      .rider-sheet {
+        background: #ffffff !important;
+        color: #111827 !important;
+        border: none !important;
+        box-shadow: none !important;
+        padding: 0 !important;
+      }
+      .rider-card {
+        background: #f8fafc !important;
+        color: #111827 !important;
+        border: 1px solid #cbd5e1 !important;
+        break-inside: avoid;
+      }
+      .rider-header-bar {
+        background: #4c1d95 !important;
+        color: #ffffff !important;
+        -webkit-print-color-adjust: exact;
+        print-color-adjust: exact;
+      }
+      .page-break { page-break-before: always; }
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col bg-surface-950 text-slate-200 selection:bg-violet-500/30">
+
+  <!-- Top App Header -->
+  <header class="sticky top-0 z-40 border-b border-slate-800/80 bg-surface-900/95 backdrop-blur-md">
+    <div class="max-w-[1600px] mx-auto px-4 py-2.5 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <div class="w-9 h-9 rounded-lg bg-gradient-to-br from-violet-600 to-indigo-600 flex items-center justify-center shadow-lg shadow-violet-900/30">
+          <i data-lucide="grid" class="w-5 h-5 text-white"></i>
+        </div>
+        <div>
+          <div class="flex items-center gap-2">
+            <h1 class="text-base font-bold tracking-tight text-white">LEDWall Pro</h1>
+            <span class="text-[10px] font-semibold uppercase tracking-wider px-2 py-0.5 rounded-full bg-violet-500/20 text-violet-300 border border-violet-500/30">A–Z Tech Rider Studio</span>
+          </div>
+          <p class="text-xs text-slate-400 hidden sm:block">Multi-Wall Mapper · Power &amp; Signal Routing · Live Playback · Production Rider</p>
+        </div>
+      </div>
+
+      <!-- Primary Navigation Tabs -->
+      <nav id="main-nav" class="flex items-center gap-1 bg-surface-950 p-1 rounded-xl border border-slate-800 overflow-x-auto max-w-full">
+        <button data-tab="wizard" class="nav-tab flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium transition-all whitespace-nowrap">
+          <i data-lucide="wand-2" class="w-3.5 h-3.5"></i>
+          <span>1. Auto-Design</span>
+        </button>
+        <button data-tab="studio" class="nav-tab flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium transition-all whitespace-nowrap">
+          <i data-lucide="layout-grid" class="w-3.5 h-3.5"></i>
+          <span>2. Wall &amp; Mapping</span>
+        </button>
+        <button data-tab="playback" class="nav-tab flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium transition-all whitespace-nowrap">
+          <i data-lucide="play-circle" class="w-3.5 h-3.5"></i>
+          <span>3. Live Playback</span>
+        </button>
+        <button data-tab="engineering" class="nav-tab flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium transition-all whitespace-nowrap">
+          <i data-lucide="zap" class="w-3.5 h-3.5"></i>
+          <span>4. Power &amp; Signal</span>
+        </button>
+        <button data-tab="rider" class="nav-tab flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium transition-all whitespace-nowrap">
+          <i data-lucide="file-text" class="w-3.5 h-3.5"></i>
+          <span>5. Full Tech Rider</span>
+        </button>
+      </nav>
+
+      <!-- Global Quick Stats -->
+      <div class="hidden xl:flex items-center gap-4 text-xs">
+        <div class="flex items-center gap-1.5 text-slate-400">
+          <i data-lucide="layers" class="w-3.5 h-3.5 text-violet-400"></i>
+          <span id="hdr-walls-count" class="font-semibold text-white">2</span> Walls
+        </div>
+        <div class="flex items-center gap-1.5 text-slate-400">
+          <i data-lucide="box" class="w-3.5 h-3.5 text-cyan-400"></i>
+          <span id="hdr-cabs-count" class="font-semibold text-white">69</span> Cabinets
+        </div>
+        <div class="flex items-center gap-1.5 text-slate-400">
+          <i data-lucide="zap" class="w-3.5 h-3.5 text-amber-400"></i>
+          <span id="hdr-power-kw" class="font-semibold text-white">20.7</span> kW Max
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- Multi-Wall Selector Bar (visible on Studio, Playback, Engineering) -->
+  <div id="wall-tabs-bar" class="border-b border-slate-800/70 bg-surface-900/60">
+    <div class="max-w-[1600px] mx-auto px-4 py-2 flex flex-wrap items-center justify-between gap-2">
+      <div class="flex items-center gap-2 flex-wrap" id="wall-selector-list">
+        <!-- Populated by JS -->
+      </div>
+      <div class="flex items-center gap-2">
+        <button id="btn-add-wall" class="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-violet-600 hover:bg-violet-500 text-white text-xs font-medium transition">
+          <i data-lucide="plus" class="w-3.5 h-3.5"></i> Add Wall
+        </button>
+        <button id="btn-dup-wall" class="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-surface-800 hover:bg-surface-700 text-slate-200 text-xs font-medium border border-slate-700 transition">
+          <i data-lucide="copy" class="w-3.5 h-3.5"></i> Duplicate
+        </button>
+        <button id="btn-del-wall" class="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-surface-800 hover:bg-rose-900/60 text-rose-300 text-xs font-medium border border-slate-700 hover:border-rose-700/60 transition">
+          <i data-lucide="trash-2" class="w-3.5 h-3.5"></i> Remove
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Main Workspace -->
+  <main class="flex-1 max-w-[1600px] w-full mx-auto px-4 py-5">
+
+    <!-- ==================== TAB 1: REQUIREMENTS & AUTO-DESIGN WIZARD ==================== -->
+    <section id="view-wizard" class="tab-view space-y-6 hidden">
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        <!-- Left: Requirement Inputs -->
+        <div class="lg:col-span-5 bg-surface-900 border border-slate-800 rounded-2xl p-5 space-y-5">
+          <div>
+            <h2 class="text-lg font-bold text-white flex items-center gap-2">
+              <i data-lucide="sliders" class="w-5 h-5 text-violet-400"></i>
+              Requirements Calculator
+            </h2>
+            <p class="text-xs text-slate-400 mt-1">Enter your venue, size, viewing distance, and power constraints. We'll auto-select the best cabinet, grid, processor, and cabling.</p>
+          </div>
+
+          <div class="grid grid-cols-2 gap-3">
+            <div>
+              <label class="block text-xs font-medium text-slate-300 mb-1">Wall Name</label>
+              <input id="wiz-name" type="text" value="Main Stage Center" class="w-full bg-surface-950 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white focus:border-violet-500 focus:outline-none">
+            </div>
+            <div>
+              <label class="block text-xs font-medium text-slate-300 mb-1">Environment</label>
+              <select id="wiz-env" class="w-full bg-surface-950 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white focus:border-violet-500 focus:outline-none">
+                <option value="indoor">Indoor (≥ 1,000 Nits)</option>
+                <option value="outdoor">Outdoor / High Bright (≥ 4,500 Nits, IP65)</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-2 gap-3">
+            <div>
+              <label class="block text-xs font-medium text-slate-300 mb-1">Target Width (meters)</label>
+              <input id="wiz-width" type="number" step="0.5" min="1" max="40" value="6.5" class="w-full bg-surface-950 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white focus:border-violet-500 focus:outline-none">
+            </div>
+            <div>
+              <label class="block text-xs font-medium text-slate-300 mb-1">Target Height (meters)</label>
+              <input id="wiz-height" type="number" step="0.5" min="1" max="20" value="3.0" class="w-full bg-surface-950 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white focus:border-violet-500 focus:outline-none">
+            </div>
+          </div>
+
+          <!-- Aspect Ratio Quick Presets -->
+          <div>
+            <label class="block text-xs font-medium text-slate-300 mb-1.5">Or Snap Height to Aspect Ratio</label>
+            <div class="grid grid-cols-4 gap-2">
+              <button type="button" data-ar="16:9" class="wiz-ar-btn px-2 py-1.5 rounded-lg bg-surface-800 hover:bg-violet-600/30 border border-slate-700 hover:border-violet-500 text-xs font-medium text-slate-200 transition">16:9 HD</button>
+              <button type="button" data-ar="16:10" class="wiz-ar-btn px-2 py-1.5 rounded-lg bg-surface-800 hover:bg-violet-600/30 border border-slate-700 hover:border-violet-500 text-xs font-medium text-slate-200 transition">16:10</button>
+              <button type="button" data-ar="21:9" class="wiz-ar-btn px-2 py-1.5 rounded-lg bg-surface-800 hover:bg-violet-600/30 border border-slate-700 hover:border-violet-500 text-xs font-medium text-slate-200 transition">21:9 Wide</button>
+              <button type="button" data-ar="4:3" class="wiz-ar-btn px-2 py-1.5 rounded-lg bg-surface-800 hover:bg-violet-600/30 border border-slate-700 hover:border-violet-500 text-xs font-medium text-slate-200 transition">4:3 Classic</button>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-2 gap-3">
+            <div>
+              <label class="block text-xs font-medium text-slate-300 mb-1">Min Viewing Distance (m)</label>
+              <input id="wiz-dist" type="number" step="0.5" min="1" max="30" value="3.5" class="w-full bg-surface-950 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white focus:border-violet-500 focus:outline-none">
+              <p class="text-[11px] text-slate-500 mt-1">Rule of thumb: 1mm pitch ≈ 1m min distance</p>
+            </div>
+            <div>
+              <label class="block text-xs font-medium text-slate-300 mb-1">Mains Power Supply</label>
+              <select id="wiz-power" class="w-full bg-surface-950 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white focus:border-violet-500 focus:outline-none">
+                <option value="230-16">230V AC · 16A C-Curve (EU, 3,000W/line)</option>
+                <option value="230-32">230V AC · 32A C-Curve (EU, 6,000W/line)</option>
+                <option value="120-20">120V AC · 20A Breaker (US, 1,920W/line)</option>
+                <option value="208-20">208V AC · 20A Breaker (US, 3,328W/line)</option>
+              </select>
+            </div>
+          </div>
+
+          <div>
+            <label class="block text-xs font-medium text-slate-300 mb-1.5">Mounting / Wall Type</label>
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-2" id="wiz-mount-cards">
+              <!-- Populated by JS with SVG helpers -->
+            </div>
+          </div>
+
+          <div class="pt-2 flex flex-wrap gap-2">
+            <button id="btn-wiz-apply" class="flex-1 flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-gradient-to-r from-violet-600 to-indigo-600 hover:from-violet-500 hover:to-indigo-500 text-white font-semibold text-sm shadow-lg shadow-violet-900/30 transition">
+              <i data-lucide="sparkles" class="w-4 h-4"></i>
+              Create &amp; Map This Wall
+            </button>
+            <button id="btn-wiz-update-active" class="px-4 py-2.5 rounded-xl bg-surface-800 hover:bg-surface-700 text-slate-200 font-medium text-sm border border-slate-700 transition">
+              Update Active Wall
+            </button>
+          </div>
+        </div>
+
+        <!-- Right: Live Auto-Calculated Recommendation & Illustrative Helpers -->
+        <div class="lg:col-span-7 space-y-5">
+          <div class="bg-surface-900 border border-slate-800 rounded-2xl p-5">
+            <div class="flex items-center justify-between mb-4">
+              <div>
+                <h3 class="text-base font-bold text-white">Auto-Calculated System Recommendation</h3>
+                <p class="text-xs text-slate-400">Live preview based on your requirements above</p>
+              </div>
+              <span id="wiz-badge" class="px-2.5 py-1 rounded-full text-xs font-semibold bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">Optimal Match</span>
+            </div>
+
+            <div id="wiz-preview-stats" class="grid grid-cols-2 sm:grid-cols-4 gap-3 mb-5">
+              <!-- Populated by JS -->
+            </div>
+
+            <!-- Visual Comparison: Wall Size + Pixel Raster + Power/Data Summary -->
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div class="bg-surface-950 border border-slate-800 rounded-xl p-4">
+                <div class="text-xs font-semibold text-slate-300 mb-2 flex items-center justify-between">
+                  <span>Cabinet Grid &amp; Physical Scale</span>
+                  <span id="wiz-grid-label" class="mono text-violet-400">13 × 3</span>
+                </div>
+                <div id="wiz-svg-grid" class="w-full h-44 flex items-center justify-center"></div>
+              </div>
+              <div class="bg-surface-950 border border-slate-800 rounded-xl p-4">
+                <div class="text-xs font-semibold text-slate-300 mb-2 flex items-center justify-between">
+                  <span>Pixel Canvas vs 1920×1080 HD</span>
+                  <span id="wiz-res-label" class="mono text-cyan-400">1664 × 768 px</span>
+                </div>
+                <div id="wiz-svg-raster" class="w-full h-44 flex items-center justify-center"></div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Illustrative Option Guide Cards -->
+          <div class="bg-surface-900 border border-slate-800 rounded-2xl p-5">
+            <h3 class="text-sm font-bold text-white mb-3 flex items-center gap-2">
+              <i data-lucide="book-open" class="w-4 h-4 text-cyan-400"></i>
+              Visual Options Guide (Cabinet Pitch &amp; Processor Capacity)
+            </h3>
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3" id="wiz-guide-cards">
+              <!-- Populated by JS -->
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 2: WALL & MAPPING STUDIO ==================== -->
+    <section id="view-studio" class="tab-view space-y-5">
+      <div class="grid grid-cols-1 xl:grid-cols-12 gap-5">
+        <!-- Left Configurator Column -->
+        <div class="xl:col-span-4 space-y-4">
+          <!-- Wall Identity & Cabinet Type -->
+          <div class="bg-surface-900 border border-slate-800 rounded-2xl p-4 space-y-3.5">
+            <div class="flex items-center justify-between">
+              <h2 class="text-sm font-bold text-white flex items-center gap-2">
+                <i data-lucide="settings-2" class="w-4 h-4 text-violet-400"></i>
+                Wall &amp; Cabinet Setup
+              </h2>
+              <span id="cfg-wall-badge" class="text-[11px] mono px-2 py-0.5 rounded bg-surface-800 text-slate-300 border border-slate-700">WALL 1</span>
+            </div>
+
+            <div>
+              <label class="block text-xs font-medium text-slate-400 mb-1">Wall Name</label>
+              <input id="cfg-name" type="text" class="w-full bg-surface-950 border border-slate-700 rounded-lg px-3 py-1.5 text-sm text-white focus:border-violet-500 focus:outline-none">
+            </div>
+
+            <div>
+              <label class="block text-xs font-medium text-slate-400 mb-1">Cabinet / Panel Model</label>
+              <select id="cfg-cabinet" class="w-full bg-surface-950 border border-slate-700 rounded-lg px-3 py-1.5 text-sm text-white focus:border-violet-500 focus:outline-none"></select>
+            </div>
+
+            <!-- Custom Cabinet Specs Drawer (shown if Custom selected or user toggles edit) -->
+            <div id="custom-cab-panel" class="hidden bg-surface-950 border border-slate-800 rounded-xl p-3 space-y-2.5">
+              <div class="text-[11px] font-semibold uppercase tracking-wider text-violet-400">Custom Cabinet Parameters</div>
+              <div class="grid grid-cols-2 gap-2">
+                <div>
+                  <label class="block text-[11px] text-slate-400">Width (mm)</label>
+                  <input id="cust-w-mm" type="number" min="100" max="2000" step="50" class="w-full bg-surface-900 border border-slate-700 rounded px-2 py-1 text-xs text-white">
+                </div>
+                <div>
+                  <label class="block text-[11px] text-slate-400">Height (mm)</label>
+                  <input id="cust-h-mm" type="number" min="100" max="2000" step="50" class="w-full bg-surface-900 border border-slate-700 rounded px-2 py-1 text-xs text-white">
+                </div>
+                <div>
+                  <label class="block text-[11px] text-slate-400">Pixels W</label>
+                  <input id="cust-px-w" type="number" min="32" max="1024" class="w-full bg-surface-900 border border-slate-700 rounded px-2 py-1 text-xs text-white">
+                </div>
+                <div>
+                  <label class="block text-[11px] text-slate-400">Pixels H</label>
+                  <input id="cust-px-h" type="number" min="32" max="1024" class="w-full bg-surface-900 border border-slate-700 rounded px-2 py-1 text-xs text-white">
+                </div>
+                <div>
+                  <label class="block text-[11px] text-slate-400">Max Power (W)</label>
+                  <input id="cust-max-w" type="number" min="20" max="1500" class="w-full bg-surface-900 border border-slate-700 rounded px-2 py-1 text-xs text-white">
+                </div>
+                <div>
+                  <label class="block text-[11px] text-slate-400">Weight (kg)</label>
+                  <input id="cust-kg" type="number" min="1" max="50" step="0.5" class="w-full bg-surface-900 border border-slate-700 rounded px-2 py-1 text-xs text-white">
+                </div>
+              </div>
+            </div>
+
+            <!-- Grid Size -->
+            <div class="grid grid-cols-2 gap-3">
+              <div>
+                <label class="block text-xs font-medium text-slate-400 mb-1">Columns (Width)</label>
+                <div class="flex items-center gap-1">
+                  <button type="button" id="btn-cols-dec" class="px-2.5 py-1.5 bg-surface-800 hover:bg-surface-700 rounded-lg border border-slate-700 text-xs font-bold">-</button>
+                  <input id="cfg-cols" type="number" min="1" max="60" class="w-full text-center bg-surface-950 border border-slate-700 rounded-lg py-1.5 text-sm mono text-white">
+                  <button type="button" id="btn-cols-inc" class="px-2.5 py-1.5 bg-surface-800 hover:bg-surface-700 rounded-lg border border-slate-700 text-xs font-bold">+</button>
+                </div>
+              </div>
+              <div>
+                <label class="block text-xs font-medium text-slate-400 mb-1">Rows (Height)</label>
+                <div class="flex items-center gap-1">
+                  <button type="button" id="btn-rows-dec" class="px-2.5 py-1.5 bg-surface-800 hover:bg-surface-700 rounded-lg border border-slate-700 text-xs font-bold">-</button>
+                  <input id="cfg-rows" type="number" min="1" max="30" class="w-full text-center bg-surface-950 border border-slate-700 rounded-lg py-1.5 text-sm mono text-white">
+                  <button type="button" id="btn-rows-inc" class="px-2.5 py-1.5 bg-surface-800 hover:bg-surface-700 rounded-lg border border-slate-700 text-xs font-bold">+</button>
+                </div>
+              </div>
+            </div>
+
+            <!-- Wall Type & Curve -->
+            <div class="grid grid-cols-2 gap-3">
+              <div>
+                <label class="block text-xs font-medium text-slate-400 mb-1">Wall Type / Rigging</label>
+                <select id="cfg-mount" class="w-full bg-surface-950 border border-slate-700 rounded-lg px-2.5 py-1.5 text-sm text-white focus:border-violet-500 focus:outline-none">
+                  <option value="flown">Flown (Truss + Flightbars)</option>
+                  <option value="ground">Ground Stack (Base + Ballast)</option>
+                  <option value="curved">Curved Concave / Convex</option>
+                  <option value="wall">Wall Mounted (Fixed Frame)</option>
+                  <option value="ceiling">Ceiling / Overhead Canopy</option>
+                  <option value="corner90">90° L-Corner / Cube Wrap</option>
+                  <option value="totem">Vertical Totem / Pylon</option>
+                  <option value="mobile">Mobile / Trailer Stage Rig</option>
+                </select>
+              </div>
+              <div id="cfg-curve-wrap">
+                <label class="block text-xs font-medium text-slate-400 mb-1">Curve Angle (°/cab)</label>
+                <select id="cfg-curve" class="w-full bg-surface-950 border border-slate-700 rounded-lg px-2.5 py-1.5 text-sm text-white focus:border-violet-500 focus:outline-none">
+                  <option value="0">0° Flat</option>
+                  <option value="2.5">±2.5° Gentle</option>
+                  <option value="5">±5.0° Medium</option>
+                  <option value="7.5">±7.5° Tight</option>
+                  <option value="10">±10.0° Wrap</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="grid grid-cols-2 gap-3 pt-1 border-t border-slate-800/80">
+              <div>
+                <label class="block text-xs font-medium text-slate-400 mb-1">Stage X Pos (m)</label>
+                <input id="cfg-stage-x" type="number" step="0.5" min="-30" max="50" class="w-full bg-surface-950 border border-slate-700 rounded-lg px-2.5 py-1.5 text-sm mono text-white focus:border-violet-500 focus:outline-none">
+              </div>
+              <div>
+                <label class="block text-xs font-medium text-slate-400 mb-1">Stage Trim Y (m)</label>
+                <input id="cfg-stage-y" type="number" step="0.5" min="0" max="15" class="w-full bg-surface-950 border border-slate-700 rounded-lg px-2.5 py-1.5 text-sm mono text-white focus:border-violet-500 focus:outline-none">
+              </div>
+            </div>
+          </div>
+
+          <!-- Processor & Signal Mapping -->
+          <div class="bg-surface-900 border border-slate-800 rounded-2xl p-4 space-y-3.5">
+            <h2 class="text-sm font-bold text-white flex items-center gap-2">
+              <i data-lucide="cpu" class="w-4 h-4 text-cyan-400"></i>
+              Processor &amp; Signal Mapping
+            </h2>
+
+            <div class="space-y-2">
+              <div class="flex items-center justify-between">
+                <label class="block text-xs font-medium text-slate-400">Assigned Processor Unit (Shared)</label>
+                <div class="flex items-center gap-1">
+                  <button type="button" id="btn-add-proc" class="px-2 py-0.5 rounded bg-cyan-600/25 hover:bg-cyan-600/40 border border-cyan-500/40 text-[11px] font-medium text-cyan-200 transition">+ Add Processor</button>
+                  <button type="button" id="btn-del-proc" class="px-2 py-0.5 rounded bg-surface-800 hover:bg-rose-900/50 border border-slate-700 text-[11px] font-medium text-rose-300 transition hidden">Remove</button>
+                </div>
+              </div>
+              <select id="cfg-assigned-proc" class="w-full bg-surface-950 border border-slate-700 rounded-lg px-3 py-1.5 text-sm text-white focus:border-cyan-500 focus:outline-none"></select>
+            </div>
+
+            <div>
+              <label class="block text-xs font-medium text-slate-400 mb-1">Processor Hardware Model</label>
+              <select id="cfg-processor" class="w-full bg-surface-950 border border-slate-700 rounded-lg px-3 py-1.5 text-sm text-white focus:border-cyan-500 focus:outline-none"></select>
+            </div>
+
+            <div class="grid grid-cols-2 gap-3">
+              <div>
+                <label class="block text-xs font-medium text-slate-400 mb-1">Signal Routing Pattern</label>
+                <select id="cfg-data-pattern" class="w-full bg-surface-950 border border-slate-700 rounded-lg px-2.5 py-1.5 text-sm text-white focus:border-cyan-500 focus:outline-none">
+                  <option value="h-snake-tl">Horizontal Snake (Top-Left)</option>
+                  <option value="h-snake-tr">Horizontal Snake (Top-Right)</option>
+                  <option value="v-snake-tl">Vertical Snake (Top-Left)</option>
+                  <option value="h-row">Row-by-Row (Left-to-Right)</option>
+                </select>
+              </div>
+              <div>
+                <label class="block text-xs font-medium text-slate-400 mb-1">Color Depth</label>
+                <select id="cfg-bitdepth" class="w-full bg-surface-950 border border-slate-700 rounded-lg px-2.5 py-1.5 text-sm text-white focus:border-cyan-500 focus:outline-none">
+                  <option value="8">8-bit (650k px/port)</option>
+                  <option value="10">10-bit (325k px/port)</option>
+                </select>
+              </div>
+            </div>
+
+            <label class="flex items-center justify-between p-2.5 rounded-xl bg-surface-950 border border-slate-800 cursor-pointer">
+              <div>
+                <div class="text-xs font-medium text-slate-200">Signal Redundancy (Hot Backup)</div>
+                <div class="text-[11px] text-slate-500">Doubles homerun CAT6a lines &amp; return ports</div>
+              </div>
+              <input id="cfg-redundancy" type="checkbox" class="w-4 h-4 accent-cyan-500 rounded">
+            </label>
+          </div>
+
+          <!-- Power Distribution Rules -->
+          <div class="bg-surface-900 border border-slate-800 rounded-2xl p-4 space-y-3.5">
+            <h2 class="text-sm font-bold text-white flex items-center gap-2">
+              <i data-lucide="plug-zap" class="w-4 h-4 text-amber-400"></i>
+              Power Cable &amp; Breaker Rules
+            </h2>
+
+            <div class="grid grid-cols-2 gap-3">
+              <div>
+                <label class="block text-xs font-medium text-slate-400 mb-1">Line Voltage &amp; Breaker</label>
+                <select id="cfg-power-spec" class="w-full bg-surface-950 border border-slate-700 rounded-lg px-2.5 py-1.5 text-sm text-white focus:border-amber-500 focus:outline-none">
+                  <option value="230-16">230V / 16A (3,000W max)</option>
+                  <option value="230-32">230V / 32A (6,000W max)</option>
+                  <option value="120-20">120V / 20A (1,920W max)</option>
+                  <option value="208-20">208V / 20A (3,328W max)</option>
+                </select>
+              </div>
+              <div>
+                <label class="block text-xs font-medium text-slate-400 mb-1">Max Cabs / Power Cable</label>
+                <select id="cfg-cabs-per-power" class="w-full bg-surface-950 border border-slate-700 rounded-lg px-2.5 py-1.5 text-sm text-white focus:border-amber-500 focus:outline-none">
+                  <option value="auto">Auto (Safe Wattage Limit)</option>
+                  <option value="4">4 Cabinets / Cable</option>
+                  <option value="6">6 Cabinets / Cable</option>
+                  <option value="8">8 Cabinets / Cable</option>
+                  <option value="10">10 Cabinets / Cable</option>
+                  <option value="12">12 Cabinets / Cable</option>
+                  <option value="16">16 Cabinets / Cable</option>
+                </select>
+              </div>
+            </div>
+
+            <div id="power-rule-callout" class="p-3 rounded-xl bg-amber-500/10 border border-amber-500/25 text-xs text-amber-200">
+              <!-- Populated by JS -->
+            </div>
+          </div>
+        </div>
+
+        <!-- Right Interactive Visual Canvas Column -->
+        <div class="xl:col-span-8 space-y-4">
+          <!-- KPI Strip -->
+          <div id="studio-kpis" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
+            <!-- Populated by JS -->
+          </div>
+
+          <!-- Interactive Wall Mapper Card -->
+          <div class="bg-surface-900 border border-slate-800 rounded-2xl p-4 space-y-3">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div class="flex items-center gap-2">
+                <h3 class="text-sm font-bold text-white">Interactive Wall Map</h3>
+                <span id="map-view-subtitle" class="text-xs text-slate-400">— Rear View (Rückansicht)</span>
+              </div>
+              <!-- Layer Switcher -->
+              <div class="flex flex-wrap items-center gap-1 bg-surface-950 p-1 rounded-xl border border-slate-800">
+                <button data-layer="data" class="map-layer-btn px-2.5 py-1 rounded-lg text-xs font-medium transition">Data Ports</button>
+                <button data-layer="power" class="map-layer-btn px-2.5 py-1 rounded-lg text-xs font-medium transition">Power Cables</button>
+                <button data-layer="both" class="map-layer-btn px-2.5 py-1 rounded-lg text-xs font-medium transition">Combined</button>
+                <button data-layer="rigging" class="map-layer-btn px-2.5 py-1 rounded-lg text-xs font-medium transition">Rigging</button>
+                <button data-layer="3d" class="map-layer-btn px-2.5 py-1 rounded-lg text-xs font-medium transition">3D Wall</button>
+                <button data-layer="stage2d" class="map-layer-btn px-2.5 py-1 rounded-lg text-xs font-medium transition">Stage 2D</button>
+                <button data-layer="stage3d" class="map-layer-btn px-2.5 py-1 rounded-lg text-xs font-medium transition">Stage 3D</button>
+              </div>
+            </div>
+
+            <!-- Cross-Wall Interconnection Toggles -->
+            <div class="flex flex-wrap items-center justify-between gap-2 px-3 py-2 rounded-xl bg-surface-950 border border-slate-800/90 text-xs">
+              <div class="flex flex-wrap items-center gap-4">
+                <label class="inline-flex items-center gap-2 cursor-pointer text-slate-300">
+                  <input id="cfg-combine-power" type="checkbox" class="w-3.5 h-3.5 accent-amber-500 rounded">
+                  <span>Combine Power Across Walls</span>
+                </label>
+                <label class="inline-flex items-center gap-2 cursor-pointer text-slate-300">
+                  <input id="cfg-combine-signal" type="checkbox" class="w-3.5 h-3.5 accent-cyan-500 rounded">
+                  <span>Combine Signal Across Walls</span>
+                </label>
+              </div>
+              <button type="button" id="btn-auto-align" class="px-2.5 py-1 rounded-lg bg-surface-800 hover:bg-surface-700 border border-slate-700 text-[11px] font-medium text-slate-200 transition">Auto-Align Stage</button>
+            </div>
+
+            <!-- SVG Map Container -->
+            <div class="bg-surface-950 border border-slate-800 rounded-xl p-3 overflow-x-auto">
+              <div id="studio-map-svg" class="min-w-[520px] flex items-center justify-center"></div>
+            </div>
+
+            <!-- Legend & Selected Cabinet Inspector -->
+            <div class="flex flex-wrap items-center justify-between gap-3 pt-1 text-xs">
+              <div id="map-legend" class="flex flex-wrap items-center gap-2"></div>
+              <div id="cab-inspector" class="text-slate-400 mono text-[11px]">Hover or click any cabinet to inspect port &amp; power assignment</div>
+            </div>
+          </div>
+
+          <!-- Bottom Row: Processor Port Diagram + Resolution/Raster Comparison -->
+          <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+            <div class="bg-surface-900 border border-slate-800 rounded-2xl p-4">
+              <div class="flex items-center justify-between mb-2">
+                <h3 class="text-sm font-bold text-white flex items-center gap-2">
+                  <i data-lucide="server" class="w-4 h-4 text-cyan-400"></i>
+                  Processor Port Allocation
+                </h3>
+                <span id="proc-load-pill" class="text-[11px] mono px-2 py-0.5 rounded bg-cyan-500/15 text-cyan-300 border border-cyan-500/30"></span>
+              </div>
+              <div id="studio-proc-svg" class="w-full"></div>
+            </div>
+
+            <div class="bg-surface-900 border border-slate-800 rounded-2xl p-4">
+              <div class="flex items-center justify-between mb-2">
+                <h3 class="text-sm font-bold text-white flex items-center gap-2">
+                  <i data-lucide="monitor" class="w-4 h-4 text-violet-400"></i>
+                  Display Canvas vs. Signal Raster
+                </h3>
+                <span id="raster-ratio-pill" class="text-[11px] mono px-2 py-0.5 rounded bg-violet-500/15 text-violet-300 border border-violet-500/30"></span>
+              </div>
+              <div id="studio-raster-svg" class="w-full"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 3: LIVE PLAYBACK & TEST PATTERNS ==================== -->
+    <section id="view-playback" class="tab-view space-y-5 hidden">
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+        <!-- Controls -->
+        <div class="lg:col-span-4 bg-surface-900 border border-slate-800 rounded-2xl p-5 space-y-4">
+          <div>
+            <h2 class="text-base font-bold text-white flex items-center gap-2">
+              <i data-lucide="play-circle" class="w-5 h-5 text-emerald-400"></i>
+              Playback &amp; Mapping Tester
+            </h2>
+            <p class="text-xs text-slate-400 mt-1">Run live test patterns or your own video/image directly onto the active LED wall's exact pixel dimensions.</p>
+          </div>
+
+          <div>
+            <label class="block text-xs font-medium text-slate-400 mb-1.5">Built-in Test Patterns</label>
+            <div class="grid grid-cols-2 gap-2" id="pattern-buttons">
+              <button data-pat="grid" class="pat-btn px-3 py-2 rounded-xl bg-surface-800 border border-slate-700 text-xs font-medium text-left hover:border-emerald-500 transition">Moving Pixel Grid</button>
+              <button data-pat="smpte" class="pat-btn px-3 py-2 rounded-xl bg-surface-800 border border-slate-700 text-xs font-medium text-left hover:border-emerald-500 transition">SMPTE Color Bars</button>
+              <button data-pat="mapping" class="pat-btn px-3 py-2 rounded-xl bg-surface-800 border border-slate-700 text-xs font-medium text-left hover:border-emerald-500 transition">Cabinet &amp; Port Map</button>
+              <button data-pat="gradient" class="pat-btn px-3 py-2 rounded-xl bg-surface-800 border border-slate-700 text-xs font-medium text-left hover:border-emerald-500 transition">RGBW Sweep</button>
+              <button data-pat="checker" class="pat-btn px-3 py-2 rounded-xl bg-surface-800 border border-slate-700 text-xs font-medium text-left hover:border-emerald-500 transition">Checkerboard Sync</button>
+              <button data-pat="white" class="pat-btn px-3 py-2 rounded-xl bg-surface-800 border border-slate-700 text-xs font-medium text-left hover:border-emerald-500 transition">100% Full White Load</button>
+            </div>
+          </div>
+
+          <div class="pt-1 border-t border-slate-800">
+            <label class="block text-xs font-medium text-slate-300 mb-1.5">Run Custom Media Playback (Video or Image)</label>
+            <label class="flex items-center justify-center gap-2 w-full px-3 py-2.5 rounded-xl bg-surface-950 border border-dashed border-slate-600 hover:border-emerald-500 cursor-pointer text-xs text-slate-300 transition">
+              <i data-lucide="upload" class="w-4 h-4 text-emerald-400"></i>
+              <span id="pb-file-label">Choose .mp4, .webm, .png, or .jpg</span>
+              <input id="pb-media-upload" type="file" accept="video/*,image/*" class="hidden">
+            </label>
+          </div>
+
+          <div class="space-y-3 pt-1">
+            <div>
+              <div class="flex justify-between text-xs mb-1">
+                <span class="text-slate-400">Wall Brightness</span>
+                <span id="pb-bright-val" class="mono text-white">85%</span>
+              </div>
+              <input id="pb-brightness" type="range" min="10" max="100" value="85" class="w-full accent-emerald-500">
+            </div>
+
+            <label class="flex items-center justify-between text-xs text-slate-300 cursor-pointer">
+              <span>Show Cabinet Seams &amp; Coordinates</span>
+              <input id="pb-show-seams" type="checkbox" checked class="w-4 h-4 accent-emerald-500">
+            </label>
+            <label class="flex items-center justify-between text-xs text-slate-300 cursor-pointer">
+              <span>Show Data Port Color Borders</span>
+              <input id="pb-show-ports" type="checkbox" class="w-4 h-4 accent-emerald-500">
+            </label>
+          </div>
+
+          <div class="flex items-center gap-2 pt-2">
+            <button id="btn-pb-toggle" class="flex-1 flex items-center justify-center gap-2 px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold transition">
+              <i data-lucide="pause" class="w-4 h-4"></i>
+              <span id="pb-toggle-text">Pause Playback</span>
+            </button>
+            <button id="btn-pb-fit" class="px-3 py-2 rounded-xl bg-surface-800 hover:bg-surface-700 border border-slate-700 text-xs text-slate-200 transition">
+              Fill / Contain
+            </button>
+          </div>
+
+          <div id="pb-live-metrics" class="p-3 rounded-xl bg-surface-950 border border-slate-800 text-xs space-y-1.5">
+            <!-- Live estimated power draw based on brightness & pattern -->
+          </div>
+        </div>
+
+        <!-- Playback Stage -->
+        <div class="lg:col-span-8 bg-surface-900 border border-slate-800 rounded-2xl p-5 flex flex-col">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+            <div>
+              <h3 id="pb-wall-title" class="text-sm font-bold text-white">Main Stage — Live Pixel Canvas</h3>
+              <p id="pb-wall-subtitle" class="text-xs text-slate-400 mono"></p>
+            </div>
+            <div class="flex items-center gap-2">
+              <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-emerald-500/15 text-emerald-300 text-xs font-medium border border-emerald-500/30">
+                <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+                60 Hz Genlock
+              </span>
+            </div>
+          </div>
+
+          <div class="flex-1 bg-black rounded-xl border border-slate-800 flex items-center justify-center p-4 min-h-[380px] relative overflow-hidden">
+            <canvas id="playback-canvas" class="max-w-full max-h-[520px] shadow-2xl shadow-violet-950/40 rounded"></canvas>
+            <video id="pb-hidden-video" loop muted playsinline class="hidden"></video>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 4: POWER, SIGNAL & RIGGING ENGINEERING ==================== -->
+    <section id="view-engineering" class="tab-view space-y-5 hidden">
+      <div id="eng-summary-cards" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4"></div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+        <!-- Power Distribution & 3-Phase Balance -->
+        <div class="bg-surface-900 border border-slate-800 rounded-2xl p-5 space-y-4">
+          <div class="flex items-center justify-between">
+            <h3 class="text-base font-bold text-white flex items-center gap-2">
+              <i data-lucide="zap" class="w-5 h-5 text-amber-400"></i>
+              Power Circuit &amp; 3-Phase Distribution
+            </h3>
+            <span class="text-xs text-slate-400">All Walls Combined</span>
+          </div>
+          <div id="eng-power-table" class="overflow-x-auto"></div>
+        </div>
+
+        <!-- Signal & Processor Routing -->
+        <div class="bg-surface-900 border border-slate-800 rounded-2xl p-5 space-y-4">
+          <div class="flex items-center justify-between">
+            <h3 class="text-base font-bold text-white flex items-center gap-2">
+              <i data-lucide="cable" class="w-5 h-5 text-cyan-400"></i>
+              Signal Cabling &amp; Processor Matrix
+            </h3>
+            <span class="text-xs text-slate-400">Includes +10% Spares Option</span>
+          </div>
+          <div id="eng-signal-table" class="overflow-x-auto"></div>
+        </div>
+      </div>
+
+      <!-- Rigging & Structural Loads -->
+      <div class="bg-surface-900 border border-slate-800 rounded-2xl p-5 space-y-4">
+        <h3 class="text-base font-bold text-white flex items-center gap-2">
+          <i data-lucide="anchor" class="w-5 h-5 text-violet-400"></i>
+          Rigging, Weight &amp; Point-Load Breakdown
+        </h3>
+        <div id="eng-rigging-table" class="overflow-x-auto"></div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 5: FULL A-Z TECH RIDER ==================== -->
+    <section id="view-rider" class="tab-view space-y-5 hidden">
+      <!-- Rider Action Toolbar -->
+      <div class="no-print bg-surface-900 border border-slate-800 rounded-2xl p-4 flex flex-wrap items-center justify-between gap-3">
+        <div class="flex flex-wrap items-center gap-3">
+          <div>
+            <label class="block text-[11px] text-slate-400">Event / Production Name</label>
+            <input id="rider-event" type="text" value="Summer Arena Tour 2026" class="bg-surface-950 border border-slate-700 rounded-lg px-2.5 py-1 text-xs text-white">
+          </div>
+          <div>
+            <label class="block text-[11px] text-slate-400">Venue / Location</label>
+            <input id="rider-venue" type="text" value="Main Exhibition Hall A" class="bg-surface-950 border border-slate-700 rounded-lg px-2.5 py-1 text-xs text-white">
+          </div>
+          <div>
+            <label class="block text-[11px] text-slate-400">Technical Director / Contact</label>
+            <input id="rider-contact" type="text" value="Production Video Dept." class="bg-surface-950 border border-slate-700 rounded-lg px-2.5 py-1 text-xs text-white">
+          </div>
+          <div>
+            <label class="block text-[11px] text-slate-400">Show Date</label>
+            <input id="rider-date" type="date" value="2026-12-15" class="bg-surface-950 border border-slate-700 rounded-lg px-2.5 py-1 text-xs text-white">
+          </div>
+        </div>
+        <div class="flex items-center gap-2">
+          <button id="btn-export-json" class="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-surface-800 hover:bg-surface-700 border border-slate-700 text-xs font-medium text-slate-200 transition">
+            <i data-lucide="download" class="w-4 h-4"></i> Export JSON
+          </button>
+          <button id="btn-print-rider" class="flex items-center gap-1.5 px-4 py-2 rounded-xl bg-violet-600 hover:bg-violet-500 text-white text-xs font-semibold shadow-lg shadow-violet-900/30 transition">
+            <i data-lucide="printer" class="w-4 h-4"></i> Print / Save PDF Rider
+          </button>
+        </div>
+      </div>
+
+      <!-- Printable Tech Rider Document -->
+      <div id="rider-document" class="rider-sheet bg-surface-900 border border-slate-800 rounded-2xl overflow-hidden shadow-2xl">
+        <!-- Populated dynamically by JS -->
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Toast Notification -->
+  <div id="toast" class="fixed bottom-5 right-5 z-50 hidden px-4 py-2.5 rounded-xl bg-surface-800 border border-violet-500/40 text-xs font-medium text-white shadow-xl"></div>
+
+<script>
+// ============================================================================
+// 1. REAL-WORLD EQUIPMENT CATALOG (Grounded in LEDTEK PDF & Pro-AV Standards)
+// ============================================================================
+const CABINETS = [
+  {
+    id: 'ledtek-p3bl',
+    name: 'LEDTEK P3+BL (3.91mm Indoor)',
+    brand: 'LEDTEK',
+    pitchMm: 3.91,
+    ledType: 'SMD2020',
+    widthMm: 500,
+    heightMm: 1000,
+    depthMm: 72,
+    pxW: 128,
+    pxH: 256,
+    nits: 1400,
+    refreshHz: 3840,
+    contrast: '5,000:1',
+    viewAngle: '140° / 120°',
+    minDistM: 3.5,
+    maxPowerW: 300, // 600W/m² * 0.5m²
+    avgPowerW: 75,  // 150W/m² * 0.5m²
+    weightKg: 11.5, // ~449kg / 39 cabs
+    ipRating: 'IP30 Indoor',
+    powerConn: 'Neutrik powerCON',
+    dataConn: 'RJ45',
+    caseCap: 5,
+    caseKg: 41,
+    env: 'indoor'
+  },
+  {
+    id: 'ledtek-p4wh',
+    name: 'LEDTEK P4+WH PRO (4.81mm In/Out)',
+    brand: 'LEDTEK',
+    pitchMm: 4.81,
+    ledType: 'SMD1921',
+    widthMm: 500,
+    heightMm: 1000,
+    depthMm: 86.6,
+    pxW: 104,
+    pxH: 208,
+    nits: 5000,
+    refreshHz: 3840,
+    contrast: '3,000:1',
+    viewAngle: '140° / 120°',
+    minDistM: 5.0,
+    maxPowerW: 300, // 600W/m² * 0.5m²
+    avgPowerW: 75,  // 150W/m² * 0.5m²
+    weightKg: 13.9, // ~417kg / 30 cabs
+    ipRating: 'IP65 Outdoor',
+    powerConn: 'powerCON TRUE1',
+    dataConn: 'RJ45 IP65',
+    caseCap: 5,
+    caseKg: 42,
+    env: 'outdoor'
+  },
+  {
+    id: 'absen-pl25',
+    name: 'Absen PL2.5 Pro (2.5mm Fine Pitch)',
+    brand: 'Absen',
+    pitchMm: 2.5,
+    ledType: 'SMD1515',
+    widthMm: 500,
+    heightMm: 500,
+    depthMm: 78,
+    pxW: 200,
+    pxH: 200,
+    nits: 1200,
+    refreshHz: 3840,
+    contrast: '6,000:1',
+    viewAngle: '160° / 140°',
+    minDistM: 2.5,
+    maxPowerW: 165,
+    avgPowerW: 55,
+    weightKg: 7.5,
+    ipRating: 'IP30 Indoor',
+    powerConn: 'powerCON TRUE1',
+    dataConn: 'RJ45',
+    caseCap: 8,
+    caseKg: 38,
+    env: 'indoor'
+  },
+  {
+    id: 'roe-bp2v2',
+    name: 'ROE Black Pearl BP2V2 (2.84mm)',
+    brand: 'ROE Visual',
+    pitchMm: 2.84,
+    ledType: 'IMD / Black SMD',
+    widthMm: 500,
+    heightMm: 500,
+    depthMm: 76,
+    pxW: 176,
+    pxH: 176,
+    nits: 1500,
+    refreshHz: 7680,
+    contrast: '10,000:1',
+    viewAngle: '160° / 140°',
+    minDistM: 2.8,
+    maxPowerW: 180,
+    avgPowerW: 60,
+    weightKg: 8.6,
+    ipRating: 'IP30 Indoor',
+    powerConn: 'powerCON TRUE1',
+    dataConn: 'RJ45',
+    caseCap: 8,
+    caseKg: 40,
+    env: 'indoor'
+  },
+  {
+    id: 'unilumin-upad4-39',
+    name: 'Unilumin UpadIV 3.9 Outdoor',
+    brand: 'Unilumin',
+    pitchMm: 3.91,
+    ledType: 'SMD1921',
+    widthMm: 500,
+    heightMm: 500,
+    depthMm: 82,
+    pxW: 128,
+    pxH: 128,
+    nits: 4500,
+    refreshHz: 3840,
+    contrast: '4,000:1',
+    viewAngle: '140° / 120°',
+    minDistM: 4.0,
+    maxPowerW: 190,
+    avgPowerW: 65,
+    weightKg: 7.8,
+    ipRating: 'IP65 Outdoor',
+    powerConn: 'powerCON TRUE1',
+    dataConn: 'RJ45 IP65',
+    caseCap: 8,
+    caseKg: 39,
+    env: 'outdoor'
+  },
+  {
+    id: 'custom',
+    name: 'Custom Cabinet (User Defined)',
+    brand: 'Custom',
+    pitchMm: 3.91,
+    ledType: 'SMD',
+    widthMm: 500,
+    heightMm: 500,
+    depthMm: 80,
+    pxW: 128,
+    pxH: 128,
+    nits: 1500,
+    refreshHz: 3840,
+    contrast: '5,000:1',
+    viewAngle: '140° / 120°',
+    minDistM: 3.5,
+    maxPowerW: 180,
+    avgPowerW: 60,
+    weightKg: 8.0,
+    ipRating: 'IP30',
+    powerConn: 'powerCON TRUE1',
+    dataConn: 'RJ45',
+    caseCap: 8,
+    caseKg: 38,
+    env: 'indoor'
+  }
+];
+
+const PROCESSORS = [
+  { id: 'novastar-mctrl4k', name: 'NovaStar MCTRL4K', ports: 16, maxPixels: 8800000, maxW: 4096, maxH: 2160, inputs: 'DP 1.2, HDMI 2.0, Dual-DVI', weightKg: 5.0 },
+  { id: 'novastar-vx1000', name: 'NovaStar VX1000 (All-in-One)', ports: 10, maxPixels: 6500000, maxW: 10240, maxH: 8192, inputs: '2x HDMI 1.4, HDMI 2.0, 12G-SDI', weightKg: 4.5 },
+  { id: 'novastar-mx40pro', name: 'NovaStar MX40 Pro', ports: 20, maxPixels: 9000000, maxW: 16384, maxH: 8192, inputs: '2x HDMI 2.0, DP 1.2, 2x 12G-SDI', weightKg: 6.2 },
+  { id: 'brompton-sx40', name: 'Brompton Tessera SX40 (+XD10)', ports: 40, maxPixels: 8800000, maxW: 4096, maxH: 2160, inputs: 'HDMI 2.0, DP 1.2, 12G-SDI', weightKg: 7.5 },
+  { id: 'colorlight-z6pro', name: 'Colorlight Z6 Pro', ports: 16, maxPixels: 8800000, maxW: 8192, maxH: 4096, inputs: 'HDMI 2.0, DP 1.2, 12G-SDI', weightKg: 5.2 },
+];
+
+const POWER_SPECS = {
+  '230-16': { label: '230V AC · 16A C-Curve', voltage: 230, amps: 16, safeWatts: 3000 },
+  '230-32': { label: '230V AC · 32A C-Curve', voltage: 230, amps: 32, safeWatts: 6000 },
+  '120-20': { label: '120V AC · 20A Breaker', voltage: 120, amps: 20, safeWatts: 1920 },
+  '208-20': { label: '208V AC · 20A Breaker', voltage: 208, amps: 20, safeWatts: 3328 },
+};
+
+const PORT_COLORS = [
+  '#eab308', '#22c55e', '#f97316', '#06b6d4', '#a855f7', '#ec4899',
+  '#3b82f6', '#14b8a6', '#f43f5e', '#84cc16', '#6366f1', '#f59e0b',
+  '#10b981', '#0ea5e9', '#d946ef', '#ef4444'
+];
+
+const POWER_COLORS = [
+  '#f59e0b', '#fb7185', '#38bdf8', '#34d399', '#a78bfa', '#facc15',
+  '#f472b6', '#2dd4bf', '#60a5fa', '#fb923c', '#c084fc', '#4ade80'
+];
+
+// ============================================================================
+// 2. APPLICATION STATE (Initialized with the 2 walls from LED_Wand_Tesgin.pdf!)
+// ============================================================================
+let state = {
+  activeTab: 'studio',
+  activeWallId: 'wall-1',
+  mapLayer: 'both', // 'data' | 'power' | 'both' | 'rigging' | '3d' | 'stage2d' | 'stage3d'
+  combinePower: false,
+  combineSignal: false,
+  hoveredCab: null,
+  processors: [
+    { id: 'proc-1', name: 'Processor #1 (Main FOH)', modelId: 'novastar-mctrl4k' }
+  ],
+  walls: [
+    {
+      id: 'wall-1',
+      name: 'Main Wall (P3+BL)',
+      cabinetId: 'ledtek-p3bl',
+      cols: 13,
+      rows: 3,
+      mount: 'flown',
+      curveDeg: 0,
+      stageX: 0,
+      stageY: 1.5,
+      assignedProcId: 'proc-1',
+      processorId: 'novastar-mctrl4k',
+      dataPattern: 'h-row',
+      bitDepth: 8,
+      redundancy: false,
+      powerSpecKey: '230-16',
+      cabsPerPowerOverride: 'auto',
+      customCab: { widthMm: 500, heightMm: 500, pxW: 128, pxH: 128, maxPowerW: 180, avgPowerW: 60, weightKg: 8.0, pitchMm: 3.91 }
+    },
+    {
+      id: 'wall-2',
+      name: 'Side / Outdoor Wall (P4+WH)',
+      cabinetId: 'ledtek-p4wh',
+      cols: 10,
+      rows: 3,
+      mount: 'flown',
+      curveDeg: 0,
+      stageX: 7.5,
+      stageY: 1.5,
+      assignedProcId: 'proc-1',
+      processorId: 'novastar-mctrl4k',
+      dataPattern: 'h-snake-tl',
+      bitDepth: 8,
+      redundancy: false,
+      powerSpecKey: '230-16',
+      cabsPerPowerOverride: 'auto',
+      customCab: { widthMm: 500, heightMm: 500, pxW: 128, pxH: 128, maxPowerW: 180, avgPowerW: 60, weightKg: 8.0, pitchMm: 3.91 }
+    }
+  ],
+  playback: {
+    pattern: 'grid',
+    playing: true,
+    brightness: 85,
+    showSeams: true,
+    showPorts: false,
+    fitMode: 'cover', // 'cover' | 'contain'
+    mediaType: null, // 'image' | 'video' | null
+    mediaImg: null,
+    tick: 0
+  },
+  riderMeta: {
+    event: 'Summer Arena Tour 2026',
+    venue: 'Main Exhibition Hall A',
+    contact: 'Production Video Dept.',
+    date: '2026-12-15'
+  }
+};
+
+// ============================================================================
+// 3. CORE ENGINEERING CALCULATOR
+// ============================================================================
+function getCabSpec(wall) {
+  const base = CABINETS.find(c => c.id === wall.cabinetId) || CABINETS[0];
+  if (wall.cabinetId === 'custom') {
+    return { ...base, ...wall.customCab };
+  }
+  return base;
+}
+
+
+function getWallProcUnit(wall) {
+  return state.processors.find(p => p.id === wall.assignedProcId) || state.processors[0];
+}
+
+function getProcessorAllocation(procUnitId) {
+  const unit = state.processors.find(p => p.id === procUnitId) || state.processors[0];
+  const model = PROCESSORS.find(m => m.id === unit.modelId) || PROCESSORS[0];
+  const assignedWalls = state.walls.filter(w => (w.assignedProcId || state.processors[0].id) === unit.id);
+
+  let nextPort = 0;
+  let totalPixels = 0;
+  const wallOffsets = {};
+  const portOwners = []; // array of { wallId, wallName, localPortIdx, isBackup, color }
+
+  assignedWalls.forEach((w, wIdx) => {
+    const cab = getCabSpec(w);
+    const cols = Math.max(1, parseInt(w.cols) || 1);
+    const rows = Math.max(1, parseInt(w.rows) || 1);
+    const pxPerCab = cab.pxW * cab.pxH;
+    const maxPxPerPort = w.bitDepth === 10 ? 325000 : 650000;
+    const maxCabsPerPort = Math.max(1, Math.floor(maxPxPerPort / pxPerCab));
+    const portsForWall = Math.ceil((cols * rows) / maxCabsPerPort);
+
+    wallOffsets[w.id] = nextPort;
+    for (let i = 0; i < portsForWall; i++) {
+      portOwners.push({ wallId: w.id, wallName: w.name, localPortIdx: i, isBackup: false, color: PORT_COLORS[(nextPort + i) % PORT_COLORS.length] });
+    }
+    nextPort += portsForWall;
+    if (w.redundancy) {
+      for (let i = 0; i < portsForWall; i++) {
+        portOwners.push({ wallId: w.id, wallName: w.name, localPortIdx: i, isBackup: true, color: '#64748b' });
+      }
+      nextPort += portsForWall;
+    }
+    totalPixels += cols * rows * pxPerCab;
+  });
+
+  const overloaded = totalPixels > model.maxPixels || nextPort > model.ports;
+  return { unit, model, assignedWalls, wallOffsets, portOwners, totalPortsUsed: nextPort, totalPixels, overloaded };
+}
+
+function calculateWall(wall) {
+  const cab = getCabSpec(wall);
+  const procUnit = wall.id === 'wiz-preview' ? null : getWallProcUnit(wall);
+  const procModelId = procUnit ? procUnit.modelId : wall.processorId;
+  const proc = PROCESSORS.find(p => p.id === procModelId) || PROCESSORS[0];
+  const procAlloc = procUnit ? getProcessorAllocation(procUnit.id) : null;
+  const portOffset = (procAlloc && procAlloc.wallOffsets[wall.id] !== undefined) ? procAlloc.wallOffsets[wall.id] : 0;
+  const pwrSpec = POWER_SPECS[wall.powerSpecKey] || POWER_SPECS['230-16'];
+
+  const cols = Math.max(1, parseInt(wall.cols) || 1);
+  const rows = Math.max(1, parseInt(wall.rows) || 1);
+  const totalCabs = cols * rows;
+
+  const widthMm = cols * cab.widthMm;
+  const heightMm = rows * cab.heightMm;
+  const widthM = widthMm / 1000;
+  const heightM = heightMm / 1000;
+  const areaM2 = widthM * heightM;
+
+  const resW = cols * cab.pxW;
+  const resH = rows * cab.pxH;
+  const totalPixels = resW * resH;
+  const pxPerCab = cab.pxW * cab.pxH;
+
+  // Aspect ratio
+  const gcd = (a, b) => (b === 0 ? a : gcd(b, a % b));
+  const g = gcd(resW, resH);
+  const arW = resW / g;
+  const arH = resH / g;
+  const aspectFloat = resW / resH;
+  const diff169 = (((aspectFloat / (16 / 9)) - 1) * 100).toFixed(1);
+
+  // Power calculations
+  const maxWatts = totalCabs * cab.maxPowerW;
+  const avgWatts = totalCabs * (cab.avgPowerW || Math.round(cab.maxPowerW * 0.28));
+  const autoCabsPerPower = Math.max(1, Math.floor(pwrSpec.safeWatts / cab.maxPowerW));
+  const maxCabsPerPower = wall.cabsPerPowerOverride === 'auto'
+    ? autoCabsPerPower
+    : Math.max(1, parseInt(wall.cabsPerPowerOverride) || autoCabsPerPower);
+
+  // Build power cable chains (row-aware so cables don't awkwardly jump across the wall)
+  const powerChains = [];
+  let currentChain = [];
+  for (let r = 0; r < rows; r++) {
+    for (let c = 0; c < cols; c++) {
+      if (currentChain.length >= maxCabsPerPower) {
+        powerChains.push(currentChain);
+        currentChain = [];
+      }
+      currentChain.push({ r, c });
+    }
+    // Optional: if remaining row doesn't fit or we want clean per-row split when row <= maxCabsPerPower
+    if (currentChain.length > 0 && cols <= maxCabsPerPower && (cols * 2 > maxCabsPerPower)) {
+      powerChains.push(currentChain);
+      currentChain = [];
+    }
+  }
+  if (currentChain.length > 0) powerChains.push(currentChain);
+
+  const cabPowerMap = {};
+  powerChains.forEach((chain, idx) => {
+    chain.forEach((pos, step) => {
+      cabPowerMap[`${pos.r}-${pos.c}`] = {
+        circuitIdx: idx,
+        step,
+        totalInChain: chain.length,
+        color: POWER_COLORS[idx % POWER_COLORS.length]
+      };
+    });
+  });
+
+  // Data / Signal mapping
+  const maxPxPerPort = wall.bitDepth === 10 ? 325000 : 650000;
+  const maxCabsPerPort = Math.max(1, Math.floor(maxPxPerPort / pxPerCab));
+
+  // Ordered traversal based on pattern
+  const orderedCoords = [];
+  if (wall.dataPattern === 'h-snake-tl' || wall.dataPattern === 'h-row') {
+    for (let r = 0; r < rows; r++) {
+      const reverse = wall.dataPattern === 'h-snake-tl' && (r % 2 === 1);
+      for (let i = 0; i < cols; i++) {
+        const c = reverse ? (cols - 1 - i) : i;
+        orderedCoords.push({ r, c });
+      }
+    }
+  } else if (wall.dataPattern === 'h-snake-tr') {
+    for (let r = 0; r < rows; r++) {
+      const reverse = (r % 2 === 0);
+      for (let i = 0; i < cols; i++) {
+        const c = reverse ? (cols - 1 - i) : i;
+        orderedCoords.push({ r, c });
+      }
+    }
+  } else if (wall.dataPattern === 'v-snake-tl') {
+    for (let c = 0; c < cols; c++) {
+      const reverse = (c % 2 === 1);
+      for (let i = 0; i < rows; i++) {
+        const r = reverse ? (rows - 1 - i) : i;
+        orderedCoords.push({ r, c });
+      }
+    }
+  }
+
+  const dataPorts = [];
+  for (let i = 0; i < orderedCoords.length; i += maxCabsPerPort) {
+    dataPorts.push(orderedCoords.slice(i, i + maxCabsPerPort));
+  }
+
+  const cabDataMap = {};
+  dataPorts.forEach((chain, pIdx) => {
+    chain.forEach((pos, step) => {
+      cabDataMap[`${pos.r}-${pos.c}`] = {
+        portIdx: pIdx,
+        step,
+        totalInPort: chain.length,
+        color: PORT_COLORS[pIdx % PORT_COLORS.length]
+      };
+    });
+  });
+
+  const portsUsed = dataPorts.length;
+  const primaryHomeruns = portsUsed;
+  const backupHomeruns = wall.redundancy ? portsUsed : 0;
+  const totalDataHomeruns = primaryHomeruns + backupHomeruns;
+  const dataJumpers = Math.max(0, totalCabs - portsUsed);
+  const powerJumpers = Math.max(0, totalCabs - powerChains.length);
+
+  const procsNeeded = Math.max(
+    1,
+    Math.ceil(totalPixels / proc.maxPixels),
+    Math.ceil(totalDataHomeruns / proc.ports)
+  );
+
+  // Rigging & Flightcases (supports all 8 wall types)
+  const panelWeightKg = totalCabs * cab.weightKg;
+  const isFlown = wall.mount === 'flown' || wall.mount === 'ceiling';
+  const flightbars25m = isFlown ? Math.floor(widthM / 2.5) : 0;
+  const remM = widthM - (flightbars25m * 2.5);
+  const flightbars15m = isFlown && remM > 0.1 ? Math.ceil(remM / 1.5) : 0;
+  let riggingKg = cols * 6;
+  if (wall.mount === 'flown') riggingKg = (flightbars25m * 25) + (flightbars15m * 16) + (cols * 0.4);
+  else if (wall.mount === 'ceiling') riggingKg = (flightbars25m * 25) + (flightbars15m * 16) + (totalCabs * 2.5);
+  else if (wall.mount === 'ground' || wall.mount === 'totem') riggingKg = cols * 18;
+  else if (wall.mount === 'curved' || wall.mount === 'corner90') riggingKg = cols * 12;
+  else if (wall.mount === 'mobile') riggingKg = cols * 15;
+  const totalWeightKg = Math.round(panelWeightKg + riggingKg);
+  const pickupPoints = Math.max(2, Math.ceil(widthM / 1.5) + 1);
+  const loadPerPointKn = ((totalWeightKg * 9.81) / 1000 / pickupPoints).toFixed(2);
+
+  const flightcases = Math.ceil(totalCabs / (cab.caseCap || 6));
+  const totalPackedKg = Math.round(totalWeightKg + (flightcases * (cab.caseKg || 40)));
+
+  return {
+    cab, proc, pwrSpec,
+    cols, rows, totalCabs,
+    widthMm, heightMm, widthM, heightM, areaM2,
+    resW, resH, totalPixels, pxPerCab,
+    arW, arH, diff169,
+    maxWatts, avgWatts,
+    maxCabsPerPower, autoCabsPerPower, powerChains, cabPowerMap,
+    maxCabsPerPort, dataPorts, cabDataMap,
+    portsUsed, primaryHomeruns, backupHomeruns, totalDataHomeruns,
+    dataJumpers, powerJumpers, procsNeeded, portOffset, procUnit, procAlloc,
+    panelWeightKg, riggingKg, totalWeightKg,
+    flightbars25m, flightbars15m, pickupPoints, loadPerPointKn,
+    flightcases, totalPackedKg
+  };
+}
+
+// ============================================================================
+// 4. SVG GRAPHICS GENERATORS (Interactive Wall Map, Processor, Raster, Helpers)
+// ============================================================================
+
+function cabWorldPos(w, calc, r, c) {
+  const cwM = calc.cab.widthMm / 1000;
+  const chM = calc.cab.heightMm / 1000;
+  return {
+    x: (w.stageX || 0) + (c + 0.5) * cwM,
+    y: (w.stageY || 0) + (calc.rows - 1 - r + 0.5) * chM
+  };
+}
+
+function getSnakeFromClosestCorner(w, calc, prevWorldPos) {
+  const corners = [
+    { r: 0, c: 0 },
+    { r: 0, c: calc.cols - 1 },
+    { r: calc.rows - 1, c: 0 },
+    { r: calc.rows - 1, c: calc.cols - 1 }
+  ];
+  let best = corners[0];
+  if (prevWorldPos) {
+    let bestD = Infinity;
+    corners.forEach(pt => {
+      const wp = cabWorldPos(w, calc, pt.r, pt.c);
+      const d = Math.hypot(wp.x - prevWorldPos.x, wp.y - prevWorldPos.y);
+      if (d < bestD) { bestD = d; best = pt; }
+    });
+  }
+  const startTop = best.r === 0;
+  const startLeft = best.c === 0;
+  const coords = [];
+  for (let ri = 0; ri < calc.rows; ri++) {
+    const r = startTop ? ri : (calc.rows - 1 - ri);
+    const rev = startLeft ? (ri % 2 === 1) : (ri % 2 === 0);
+    for (let ci = 0; ci < calc.cols; ci++) {
+      const c = rev ? (calc.cols - 1 - ci) : ci;
+      coords.push({ r, c });
+    }
+  }
+  return coords;
+}
+
+function calculateStage() {
+  const ordered = [...state.walls].sort((a, b) => (a.stageX || 0) - (b.stageX || 0));
+  const wallCalcs = {};
+  ordered.forEach(w => { wallCalcs[w.id] = calculateWall(w); });
+
+  const stagePowerChains = [];
+  const stageCabPower = {};
+
+  if (state.combinePower) {
+    let curChain = null;
+    let prevPos = null;
+    ordered.forEach(w => {
+      const calc = wallCalcs[w.id];
+      const limitW = calc.pwrSpec.safeWatts;
+      const coords = getSnakeFromClosestCorner(w, calc, prevPos);
+      coords.forEach(pos => {
+        const cabW = calc.cab.maxPowerW;
+        if (!curChain || (curChain.usedWatts + cabW > curChain.limitW)) {
+          curChain = { circuitIdx: stagePowerChains.length, color: POWER_COLORS[stagePowerChains.length % POWER_COLORS.length], limitW, usedWatts: 0, items: [] };
+          stagePowerChains.push(curChain);
+        }
+        curChain.usedWatts += cabW;
+        curChain.items.push({ wallId: w.id, r: pos.r, c: pos.c });
+        prevPos = cabWorldPos(w, calc, pos.r, pos.c);
+      });
+    });
+    stagePowerChains.forEach(ch => {
+      ch.items.forEach((it, step) => {
+        stageCabPower[`${it.wallId}:${it.r}-${it.c}`] = { circuitIdx: ch.circuitIdx, color: ch.color, step, totalInChain: ch.items.length };
+      });
+    });
+  } else {
+    let offset = 0;
+    ordered.forEach(w => {
+      const calc = wallCalcs[w.id];
+      calc.powerChains.forEach((ch, idx) => {
+        const gIdx = offset + idx;
+        const color = POWER_COLORS[gIdx % POWER_COLORS.length];
+        const items = ch.map(p => ({ wallId: w.id, r: p.r, c: p.c }));
+        stagePowerChains.push({ circuitIdx: gIdx, color, limitW: calc.pwrSpec.safeWatts, usedWatts: items.length * calc.cab.maxPowerW, items });
+        items.forEach((it, step) => {
+          stageCabPower[`${w.id}:${it.r}-${it.c}`] = { circuitIdx: gIdx, color, step, totalInChain: items.length };
+        });
+      });
+      offset += calc.powerChains.length;
+    });
+  }
+
+  const stageDataPorts = [];
+  const stageCabData = {};
+
+  if (state.combineSignal) {
+    state.processors.forEach(pu => {
+      const wallsOnProc = ordered.filter(w => (w.assignedProcId || state.processors[0].id) === pu.id);
+      let pNum = 1;
+      let curPort = null;
+      let prevPos = null;
+      wallsOnProc.forEach(w => {
+        const calc = wallCalcs[w.id];
+        const limitPx = w.bitDepth === 10 ? 325000 : 650000;
+        const cabPx = calc.pxPerCab;
+        const coords = getSnakeFromClosestCorner(w, calc, prevPos);
+        coords.forEach(pos => {
+          if (!curPort || (curPort.usedPx + cabPx > limitPx)) {
+            curPort = { portNum: pNum++, color: PORT_COLORS[(pNum - 2) % PORT_COLORS.length], procId: pu.id, usedPx: 0, limitPx, items: [] };
+            stageDataPorts.push(curPort);
+          }
+          curPort.usedPx += cabPx;
+          curPort.items.push({ wallId: w.id, r: pos.r, c: pos.c });
+          prevPos = cabWorldPos(w, calc, pos.r, pos.c);
+        });
+      });
+    });
+    stageDataPorts.forEach(pt => {
+      pt.items.forEach((it, step) => {
+        stageCabData[`${it.wallId}:${it.r}-${it.c}`] = { portNum: pt.portNum, color: pt.color, step, totalInPort: pt.items.length };
+      });
+    });
+  } else {
+    ordered.forEach(w => {
+      const calc = wallCalcs[w.id];
+      calc.dataPorts.forEach((ch, idx) => {
+        const portNum = (calc.portOffset || 0) + idx + 1;
+        const color = PORT_COLORS[(portNum - 1) % PORT_COLORS.length];
+        const items = ch.map(p => ({ wallId: w.id, r: p.r, c: p.c }));
+        stageDataPorts.push({ portNum, color, procId: w.assignedProcId, usedPx: items.length * calc.pxPerCab, limitPx: 650000, items });
+        items.forEach((it, step) => {
+          stageCabData[`${w.id}:${it.r}-${it.c}`] = { portNum, color, step, totalInPort: items.length };
+        });
+      });
+    });
+  }
+
+  // Compute total physical jumper cable length (m) for efficiency readout
+  const calcChainDist = (chains) => {
+    let totalM = 0;
+    chains.forEach(ch => {
+      for (let i = 0; i < ch.items.length - 1; i++) {
+        const a = ch.items[i], b = ch.items[i + 1];
+        const wa = state.walls.find(x => x.id === a.wallId), wb = state.walls.find(x => x.id === b.wallId);
+        const pa = cabWorldPos(wa, wallCalcs[wa.id], a.r, a.c);
+        const pb = cabWorldPos(wb, wallCalcs[wb.id], b.r, b.c);
+        totalM += Math.hypot(pb.x - pa.x, pb.y - pa.y) + 0.25;
+      }
+    });
+    return totalM;
+  };
+  const totalDataCableM = calcChainDist(stageDataPorts);
+  const totalPowerCableM = calcChainDist(stagePowerChains);
+
+  return { ordered, wallCalcs, stagePowerChains, stageCabPower, stageDataPorts, stageCabData, totalDataCableM, totalPowerCableM };
+}
+
+let activeStageDrag = null;
+
+function renderStage2DSVG(targetElId, interactive = true) {
+  const container = document.getElementById(targetElId);
+  if (!container) return;
+  const stg = calculateStage();
+  if (stg.ordered.length === 0) return;
+
+  let minX = Infinity, maxX = -Infinity, maxTop = 0;
+  stg.ordered.forEach(w => {
+    const c = stg.wallCalcs[w.id];
+    const x0 = w.stageX || 0;
+    const y0 = w.stageY || 0;
+    minX = Math.min(minX, x0);
+    maxX = Math.max(maxX, x0 + c.widthM);
+    maxTop = Math.max(maxTop, y0 + c.heightM);
+  });
+
+  if (interactive && activeStageDrag && activeStageDrag.bounds) {
+    minX = activeStageDrag.bounds.minX;
+    maxX = activeStageDrag.bounds.maxX;
+    maxTop = activeStageDrag.bounds.maxTop;
+  }
+
+  const spanM = Math.max(6, maxX - minX + 1.5);
+  const heightM = Math.max(3.5, maxTop + 0.8);
+  const pxPerM = Math.min(58, Math.max(24, 720 / spanM));
+  const padL = 44, padR = 44, padT = 44, padB = 42;
+  const svgW = Math.round(padL + spanM * pxPerM + padR);
+  const svgH = Math.round(padT + heightM * pxPerM + padB);
+  const floorY = svgH - padB;
+
+  let svg = `<svg viewBox="0 0 ${svgW} ${svgH}" class="w-full h-auto max-h-[460px] select-none" style="touch-action:none" xmlns="http://www.w3.org/2000/svg">
+    <defs>
+      <marker id="stg-arr-data-${targetElId}" markerWidth="5" markerHeight="5" refX="4" refY="2.5" orient="auto"><path d="M0,0 L5,2.5 L0,5 Z" fill="#e2e8f0"/></marker>
+      <marker id="stg-arr-pwr-${targetElId}" markerWidth="5" markerHeight="5" refX="4" refY="2.5" orient="auto"><path d="M0,0 L5,2.5 L0,5 Z" fill="#fbbf24"/></marker>
+    </defs>`;
+
+  // Stage Floor Line
+  svg += `<line x1="16" y1="${floorY}" x2="${svgW - 16}" y2="${floorY}" stroke="#475569" stroke-width="2"/>`;
+  svg += `<text x="${svgW / 2}" y="${floorY + 18}" fill="#94a3b8" font-size="10" font-family="JetBrains Mono" text-anchor="middle">STAGE FLOOR · Span: ${(maxX - minX).toFixed(1)}m · Est. Jumper Cable: ${stg.totalDataCableM.toFixed(1)}m Data / ${stg.totalPowerCableM.toFixed(1)}m Power</text>`;
+
+  const cabCenter = {};
+
+  stg.ordered.forEach(w => {
+    const calc = stg.wallCalcs[w.id];
+    const wx = padL + ((w.stageX || 0) - minX) * pxPerM;
+    const wy = floorY - ((w.stageY || 0) + calc.heightM) * pxPerM;
+    const wPx = calc.widthM * pxPerM;
+    const hPx = calc.heightM * pxPerM;
+    const cw = wPx / calc.cols;
+    const ch = hPx / calc.rows;
+    const isAct = w.id === state.activeWallId;
+
+    svg += `<g class="${interactive ? 'stage-wall-drag cursor-grab active:cursor-grabbing' : ''}" data-wall-id="${w.id}">`;
+    if (isAct && interactive) {
+      svg += `<rect x="${wx - 3}" y="${wy - 3}" width="${wPx + 6}" height="${hPx + 6}" rx="4" fill="none" stroke="#8b5cf6" stroke-width="2" stroke-dasharray="4,2"/>`;
+    }
+    svg += `<text x="${wx + wPx / 2}" y="${wy - 10}" fill="${isAct ? '#c4b5fd' : '#e2e8f0'}" font-size="10.5" font-weight="700" font-family="Inter" text-anchor="middle">${escapeHtml(w.name)} (${(w.stageX || 0).toFixed(1)}m, ${(w.stageY || 0).toFixed(1)}m)</text>`;
+
+    for (let r = 0; r < calc.rows; r++) {
+      for (let c = 0; c < calc.cols; c++) {
+        const x = wx + c * cw, y = wy + r * ch;
+        const d = stg.stageCabData[`${w.id}:${r}-${c}`];
+        const p = stg.stageCabPower[`${w.id}:${r}-${c}`];
+        cabCenter[`${w.id}:${r}-${c}`] = { x: x + cw / 2, y: y + ch / 2 };
+
+        svg += `<rect x="${x + 0.8}" y="${y + 0.8}" width="${cw - 1.6}" height="${ch - 1.6}" rx="2" fill="${d.color}28" stroke="${d.color}" stroke-width="1"/>`;
+        svg += `<rect x="${x + 2}" y="${y + ch - 5}" width="${cw - 4}" height="3" rx="1" fill="${p.color}"/>`;
+        if (cw >= 24) {
+          svg += `<text x="${x + cw / 2}" y="${y + ch / 2 + 2}" fill="#fff" font-size="7.5" font-family="JetBrains Mono" text-anchor="middle">P${d.portNum}</text>`;
+        }
+      }
+    }
+    svg += `</g>`;
+  });
+
+  // Signal Chains
+  stg.stageDataPorts.forEach(pt => {
+    for (let i = 0; i < pt.items.length - 1; i++) {
+      const a = cabCenter[`${pt.items[i].wallId}:${pt.items[i].r}-${pt.items[i].c}`];
+      const b = cabCenter[`${pt.items[i + 1].wallId}:${pt.items[i + 1].r}-${pt.items[i + 1].c}`];
+      const cross = pt.items[i].wallId !== pt.items[i + 1].wallId;
+      svg += `<line x1="${a.x}" y1="${a.y}" x2="${b.x}" y2="${b.y}" stroke="${cross ? '#22d3ee' : '#f8fafc'}" stroke-width="${cross ? 2.4 : 1.1}" stroke-opacity="${cross ? 0.95 : 0.6}" ${cross ? 'stroke-dasharray="4,2"' : ''} marker-end="url(#stg-arr-data-${targetElId})" style="pointer-events:none"/>`;
+    }
+  });
+
+  // Cross-Wall Power Bridges
+  stg.stagePowerChains.forEach(ch => {
+    for (let i = 0; i < ch.items.length - 1; i++) {
+      const cross = ch.items[i].wallId !== ch.items[i + 1].wallId;
+      if (cross) {
+        const a = cabCenter[`${ch.items[i].wallId}:${ch.items[i].r}-${ch.items[i].c}`];
+        const b = cabCenter[`${ch.items[i + 1].wallId}:${ch.items[i + 1].r}-${ch.items[i + 1].c}`];
+        svg += `<line x1="${a.x}" y1="${a.y + 6}" x2="${b.x}" y2="${b.y + 6}" stroke="#fbbf24" stroke-width="2.5" stroke-dasharray="5,3" marker-end="url(#stg-arr-pwr-${targetElId})" style="pointer-events:none"/>`;
+      }
+    }
+  });
+
+  svg += `</svg>`;
+  container.innerHTML = svg;
+
+  if (interactive) {
+    const svgEl = container.querySelector('svg');
+    container.querySelectorAll('.stage-wall-drag').forEach(g => {
+      g.addEventListener('pointerdown', e => {
+        e.preventDefault();
+        const wId = g.dataset.wallId;
+        state.activeWallId = wId;
+        const w = getActiveWall();
+        const rect = svgEl.getBoundingClientRect();
+        activeStageDrag = {
+          targetElId,
+          wallId: wId,
+          startClientX: e.clientX,
+          startClientY: e.clientY,
+          origX: w.stageX || 0,
+          origY: w.stageY || 0,
+          scaleToM: svgW / Math.max(1, rect.width) / pxPerM,
+          bounds: { minX, maxX, maxTop }
+        };
+        renderWallTabs();
+      });
+    });
+  }
+}
+
+function renderStage3DSVG(targetElId) {
+  const container = document.getElementById(targetElId);
+  if (!container) return;
+  const stg = calculateStage();
+  if (stg.ordered.length === 0) return;
+
+  let minX = Infinity, maxX = -Infinity, maxTop = 0;
+  stg.ordered.forEach(w => {
+    const c = stg.wallCalcs[w.id];
+    minX = Math.min(minX, w.stageX || 0);
+    maxX = Math.max(maxX, (w.stageX || 0) + c.widthM);
+    maxTop = Math.max(maxTop, (w.stageY || 0) + c.heightM);
+  });
+
+  const spanM = Math.max(4, maxX - minX);
+  const pxPerM = Math.min(48, Math.max(20, 480 / spanM));
+  const svgW = 680, svgH = 340;
+  const floorY = 275;
+  const originX = (svgW - spanM * pxPerM) / 2 - 20;
+
+  const proj = (xm, ym, zm) => ({
+    x: originX + (xm - minX) * pxPerM + zm * 0.8,
+    y: floorY - ym * pxPerM - zm * 0.42
+  });
+
+  let svg = `<svg viewBox="0 0 ${svgW} ${svgH}" class="w-full h-auto max-h-[380px] select-none" xmlns="http://www.w3.org/2000/svg">
+    <defs>
+      <linearGradient id="stg3d-grad-${targetElId}" x1="0%" y1="0%" x2="100%" y2="100%">
+        <stop offset="0%" stop-color="#312e81"/><stop offset="55%" stop-color="#5b21b6"/><stop offset="100%" stop-color="#0d9488"/>
+      </linearGradient>
+    </defs>`;
+
+  // 3D Stage Deck Floor
+  const f1 = proj(minX - 1, 0, -10), f2 = proj(maxX + 1, 0, -10), f3 = proj(maxX + 1, 0, 55), f4 = proj(minX - 1, 0, 55);
+  svg += `<polygon points="${f1.x},${f1.y} ${f2.x},${f2.y} ${f3.x},${f3.y} ${f4.x},${f4.y}" fill="#0f172a" stroke="#334155" stroke-width="1.2"/>`;
+
+  stg.ordered.forEach(w => {
+    const calc = stg.wallCalcs[w.id];
+    const x0 = w.stageX || 0, x1 = x0 + calc.widthM;
+    const y0 = w.stageY || 0, y1 = y0 + calc.heightM;
+    const d = 14;
+
+    const tl = proj(x0, y1, 0), tr = proj(x1, y1, 0), br = proj(x1, y0, 0), bl = proj(x0, y0, 0);
+    const btl = proj(x0, y1, d), btr = proj(x1, y1, d), bbr = proj(x1, y0, d);
+
+    // Top & right depth faces
+    svg += `<polygon points="${tl.x},${tl.y} ${tr.x},${tr.y} ${btr.x},${btr.y} ${btl.x},${btl.y}" fill="#475569" stroke="#1e293b" stroke-width="0.8"/>`;
+    svg += `<polygon points="${tr.x},${tr.y} ${btr.x},${btr.y} ${bbr.x},${bbr.y} ${br.x},${br.y}" fill="#334155" stroke="#1e293b" stroke-width="0.8"/>`;
+    // Front screen
+    svg += `<polygon points="${tl.x},${tl.y} ${tr.x},${tr.y} ${br.x},${br.y} ${bl.x},${bl.y}" fill="url(#stg3d-grad-${targetElId})" stroke="#a78bfa" stroke-width="1.2"/>`;
+
+    // Label
+    const cx = (tl.x + br.x) / 2, cy = (tl.y + br.y) / 2;
+    svg += `<text x="${cx}" y="${cy - 2}" fill="#fff" font-size="9.5" font-weight="700" font-family="Inter" text-anchor="middle">${escapeHtml(w.name)}</text>`;
+    svg += `<text x="${cx}" y="${cy + 10}" fill="#c4b5fd" font-size="8.5" font-family="JetBrains Mono" text-anchor="middle">${calc.widthM.toFixed(1)}×${calc.heightM.toFixed(1)}m</text>`;
+  });
+
+  svg += `<text x="${svgW / 2}" y="${svgH - 10}" fill="#94a3b8" font-size="10" font-family="JetBrains Mono" text-anchor="middle">3D Full Stage Alignment (${stg.ordered.length} Walls · Total Width ${spanM.toFixed(1)}m)</text>`;
+  svg += `</svg>`;
+  container.innerHTML = svg;
+}
+
+function renderWallMapSVG(wall, calc, layer, targetElId, interactive = true) {
+  const container = document.getElementById(targetElId);
+  if (!container) return;
+
+  const { cols, rows, cab, dataPorts, powerChains, cabDataMap, cabPowerMap } = calc;
+  const aspect = cab.widthMm / cab.heightMm;
+  const cellW = Math.min(68, Math.max(34, Math.floor(680 / cols)));
+  const cellH = Math.round(cellW / aspect);
+  const padL = 44, padT = 36, padR = 24, padB = 26;
+  const svgW = padL + cols * cellW + padR;
+  const svgH = padT + rows * cellH + padB;
+
+  let svg = `<svg viewBox="0 0 ${svgW} ${svgH}" class="w-full h-auto max-h-[460px] select-none" xmlns="http://www.w3.org/2000/svg">`;
+  svg += `<defs>
+    <marker id="arr-data-${targetElId}" markerWidth="6" markerHeight="6" refX="5" refY="3" orient="auto">
+      <path d="M0,0 L6,3 L0,6 Z" fill="#e2e8f0" />
+    </marker>
+    <marker id="arr-pwr-${targetElId}" markerWidth="6" markerHeight="6" refX="5" refY="3" orient="auto">
+      <path d="M0,0 L6,3 L0,6 Z" fill="#fbbf24" />
+    </marker>
+  </defs>`;
+
+  // Top Dimension Line
+  svg += `<line x1="${padL}" y1="14" x2="${padL + cols * cellW}" y2="14" stroke="#64748b" stroke-width="1"/>`;
+  svg += `<text x="${padL + (cols * cellW) / 2}" y="11" fill="#94a3b8" font-size="10" font-family="JetBrains Mono" text-anchor="middle">${calc.widthM.toFixed(2)} m (${calc.resW} px)</text>`;
+
+  // Left Dimension Line
+  svg += `<line x1="14" y1="${padT}" x2="14" y2="${padT + rows * cellH}" stroke="#64748b" stroke-width="1"/>`;
+  svg += `<text x="10" y="${padT + (rows * cellH) / 2}" fill="#94a3b8" font-size="10" font-family="JetBrains Mono" text-anchor="middle" transform="rotate(-90 10 ${padT + (rows * cellH) / 2})">${calc.heightM.toFixed(2)} m (${calc.resH} px)</text>`;
+
+  // Flightbar / Rigging top bar if flown
+  if (wall.mount === 'flown' || layer === 'rigging') {
+    svg += `<rect x="${padL}" y="${padT - 8}" width="${cols * cellW}" height="6" rx="2" fill="#475569" stroke="#94a3b8" stroke-width="0.7"/>`;
+    if (layer === 'rigging') {
+      for (let p = 0; p < calc.pickupPoints; p++) {
+        const px = padL + (p / Math.max(1, calc.pickupPoints - 1)) * (cols * cellW);
+        svg += `<line x1="${px}" y1="${padT - 24}" x2="${px}" y2="${padT - 8}" stroke="#a78bfa" stroke-width="2"/>`;
+        svg += `<circle cx="${px}" cy="${padT - 8}" r="3" fill="#c4b5fd"/>`;
+        svg += `<text x="${px}" y="${padT - 26}" fill="#c4b5fd" font-size="8.5" font-family="JetBrains Mono" text-anchor="middle">${calc.loadPerPointKn}kN</text>`;
+      }
+    }
+  } else if (wall.mount === 'ground') {
+    svg += `<rect x="${padL - 4}" y="${padT + rows * cellH + 2}" width="${cols * cellW + 8}" height="7" rx="2" fill="#334155" stroke="#64748b" stroke-width="0.8"/>`;
+  }
+
+  // Draw Cabinets
+  for (let r = 0; r < rows; r++) {
+    for (let c = 0; c < cols; c++) {
+      const x = padL + c * cellW;
+      const y = padT + r * cellH;
+      const dInfo = cabDataMap[`${r}-${c}`];
+      const pInfo = cabPowerMap[`${r}-${c}`];
+
+      let fill = '#1e293b';
+      let stroke = '#334155';
+      const gPortColor = PORT_COLORS[((calc.portOffset || 0) + dInfo.portIdx) % PORT_COLORS.length];
+      if (layer === 'data' || layer === 'both') {
+        fill = gPortColor + '28';
+        stroke = gPortColor;
+      } else if (layer === 'power') {
+        fill = pInfo.color + '28';
+        stroke = pInfo.color;
+      } else if (layer === 'rigging') {
+        fill = '#1e1b4b';
+        stroke = '#6366f1';
+      }
+
+      const dataAttr = interactive ? `data-cab-r="${r}" data-cab-c="${c}" class="cab-cell cursor-pointer hover:opacity-85 transition-opacity"` : '';
+      svg += `<rect x="${x + 1}" y="${y + 1}" width="${cellW - 2}" height="${cellH - 2}" rx="3" fill="${fill}" stroke="${stroke}" stroke-width="1.2" ${dataAttr}/>`;
+
+      // Power split border in 'both' mode
+      if (layer === 'both') {
+        svg += `<rect x="${x + 3}" y="${y + cellH - 8}" width="${cellW - 6}" height="4" rx="1.5" fill="${pInfo.color}" opacity="0.9"/>`;
+      }
+
+      // Labels inside cabinet
+      if (cellW >= 36) {
+        svg += `<text x="${x + 5}" y="${y + 13}" fill="#cbd5e1" font-size="8.5" font-family="JetBrains Mono">C${c + 1}R${r + 1}</text>`;
+        if (layer === 'data' || layer === 'both') {
+          svg += `<text x="${x + cellW / 2}" y="${y + cellH / 2 + 3}" fill="#ffffff" font-size="9" font-weight="600" font-family="JetBrains Mono" text-anchor="middle">P${(calc.portOffset || 0) + dInfo.portIdx + 1}</text>`;
+        } else if (layer === 'power') {
+          svg += `<text x="${x + cellW / 2}" y="${y + cellH / 2 + 3}" fill="#fde68a" font-size="9" font-weight="600" font-family="JetBrains Mono" text-anchor="middle">AC${pInfo.circuitIdx + 1}</text>`;
+        } else if (layer === 'rigging') {
+          svg += `<text x="${x + cellW / 2}" y="${y + cellH / 2 + 3}" fill="#c7d2fe" font-size="8.5" font-family="JetBrains Mono" text-anchor="middle">${cab.weightKg}kg</text>`;
+        }
+      }
+    }
+  }
+
+  // Draw Data Signal Flow Arrows
+  if (layer === 'data' || layer === 'both') {
+    dataPorts.forEach((chain, pIdx) => {
+      if (chain.length === 0) return;
+      const first = chain[0];
+      const fx = padL + first.c * cellW + cellW / 2;
+      const fy = padT + first.r * cellH + cellH / 2;
+      // Port entry badge
+      const globalPortNum = (calc.portOffset || 0) + pIdx + 1;
+      const pColor = PORT_COLORS[(globalPortNum - 1) % PORT_COLORS.length];
+      svg += `<rect x="${padL - 36}" y="${fy - 8}" width="30" height="15" rx="3" fill="${pColor}"/>`;
+      svg += `<text x="${padL - 21}" y="${fy + 3}" fill="#090b10" font-size="8.5" font-weight="700" font-family="JetBrains Mono" text-anchor="middle">OUT${globalPortNum}</text>`;
+
+      for (let i = 0; i < chain.length - 1; i++) {
+        const a = chain[i], b = chain[i + 1];
+        const x1 = padL + a.c * cellW + cellW / 2;
+        const y1 = padT + a.r * cellH + cellH / 2;
+        const x2 = padL + b.c * cellW + cellW / 2;
+        const y2 = padT + b.r * cellH + cellH / 2;
+        // Shorten slightly
+        const dx = x2 - x1, dy = y2 - y1;
+        const len = Math.hypot(dx, dy) || 1;
+        const sx1 = x1 + (dx / len) * 10, sy1 = y1 + (dy / len) * 10;
+        const sx2 = x2 - (dx / len) * 10, sy2 = y2 - (dy / len) * 10;
+        svg += `<line x1="${sx1}" y1="${sy1}" x2="${sx2}" y2="${sy2}" stroke="#f8fafc" stroke-width="1.5" stroke-opacity="0.75" marker-end="url(#arr-data-${targetElId})"/>`;
+      }
+    });
+  }
+
+  // Draw Power Daisy-Chain Arrows
+  if (layer === 'power') {
+    powerChains.forEach((chain, cIdx) => {
+      for (let i = 0; i < chain.length - 1; i++) {
+        const a = chain[i], b = chain[i + 1];
+        const x1 = padL + a.c * cellW + cellW / 2;
+        const y1 = padT + a.r * cellH + cellH / 2 + 10;
+        const x2 = padL + b.c * cellW + cellW / 2;
+        const y2 = padT + b.r * cellH + cellH / 2 + 10;
+        svg += `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="#fbbf24" stroke-width="1.8" stroke-dasharray="3,2" marker-end="url(#arr-pwr-${targetElId})"/>`;
+      }
+    });
+  }
+
+  svg += `</svg>`;
+  container.innerHTML = svg;
+
+  if (interactive) {
+    container.querySelectorAll('.cab-cell').forEach(el => {
+      el.addEventListener('mouseenter', () => {
+        const r = parseInt(el.dataset.cabR);
+        const c = parseInt(el.dataset.cabC);
+        const d = cabDataMap[`${r}-${c}`];
+        const p = cabPowerMap[`${r}-${c}`];
+        const insp = document.getElementById('cab-inspector');
+        if (insp) {
+          insp.innerHTML = `<span class="text-white font-semibold">Cab [Col ${c + 1}, Row ${r + 1}]</span> · Data: <span class="text-cyan-300">OUT ${(calc.portOffset || 0) + d.portIdx + 1} (#${d.step + 1}/${d.totalInPort})</span> · Power: <span class="text-amber-300">Feed AC-${p.circuitIdx + 1} (#${p.step + 1}/${p.totalInChain})</span>`;
+        }
+      });
+    });
+  }
+}
+
+function renderProcessorSVG(calc, targetElId) {
+  const el = document.getElementById(targetElId);
+  if (!el) return;
+  const alloc = calc.procAlloc;
+  const proc = alloc ? alloc.model : calc.proc;
+  const unitName = alloc ? alloc.unit.name : proc.name;
+  const portOwners = alloc ? alloc.portOwners : [];
+  const totalPixels = alloc ? alloc.totalPixels : calc.totalPixels;
+  const overloaded = alloc ? alloc.overloaded : false;
+
+  const totalShownPorts = Math.min(20, proc.ports);
+  const cols = totalShownPorts <= 10 ? totalShownPorts : Math.ceil(totalShownPorts / 2);
+
+  let html = `<div class="bg-surface-950 border ${overloaded ? 'border-rose-500/70' : 'border-slate-800'} rounded-xl p-3 space-y-2.5">`;
+  html += `<div class="flex flex-wrap items-center justify-between gap-2 text-xs">
+    <span class="font-semibold text-white">${escapeHtml(unitName)} <span class="text-cyan-300 font-normal">· ${proc.name}</span></span>
+    <span class="mono text-[11px] text-slate-400">Inputs: ${proc.inputs}</span>
+  </div>`;
+
+  if (overloaded) {
+    html += `<div class="px-2.5 py-1.5 rounded-lg bg-rose-500/15 border border-rose-500/40 text-[11px] text-rose-200">Capacity exceeded on this shared processor (${alloc.totalPortsUsed}/${proc.ports} ports, ${(totalPixels / 1e6).toFixed(2)}M/${(proc.maxPixels / 1e6).toFixed(1)}M px). Click <strong>+ Add Processor</strong> or upgrade model.</div>`;
+  }
+
+  html += `<div class="grid gap-1.5" style="grid-template-columns: repeat(${cols}, minmax(0, 1fr))">`;
+  for (let i = 0; i < totalShownPorts; i++) {
+    const owner = portOwners[i];
+    const color = owner ? owner.color : '#1e293b';
+    const textCol = owner ? (owner.isBackup ? '#f8fafc' : '#090b10') : '#64748b';
+    const label = owner ? (owner.isBackup ? `BK ${owner.localPortIdx + 1}` : `OUT ${i + 1}`) : `${i + 1}`;
+    const titleAttr = owner ? `title="${escapeHtml(owner.wallName)} (Port ${i + 1})"` : '';
+    html += `<div ${titleAttr} class="rounded py-1.5 text-center mono text-[10px] font-bold border border-slate-700/60" style="background:${color}; color:${textCol}">${label}</div>`;
+  }
+  html += `</div>`;
+
+  if (alloc && alloc.assignedWalls.length > 0) {
+    html += `<div class="flex flex-wrap gap-1.5 text-[10px]">` +
+      alloc.assignedWalls.map(w => {
+        const start = alloc.wallOffsets[w.id] + 1;
+        const c = calculateWall(w);
+        const end = start + c.portsUsed - 1;
+        const portRange = start === end ? `OUT ${start}` : `OUT ${start}–${end}`;
+        return `<span class="px-2 py-0.5 rounded bg-surface-900 border border-slate-700 text-slate-300 mono"><span class="inline-block w-2 h-2 rounded-full mr-1" style="background:${PORT_COLORS[(start - 1) % PORT_COLORS.length]}"></span>${escapeHtml(w.name)}: ${portRange}</span>`;
+      }).join('') + `</div>`;
+  }
+
+  const loadPct = Math.min(100, Math.round((totalPixels / proc.maxPixels) * 100));
+  html += `<div class="space-y-1">
+    <div class="flex justify-between text-[11px] text-slate-400">
+      <span>Shared Pixel Capacity Used</span>
+      <span class="mono ${overloaded ? 'text-rose-300 font-bold' : 'text-slate-200'}">${totalPixels.toLocaleString()} / ${proc.maxPixels.toLocaleString()} px (${loadPct}%)</span>
+    </div>
+    <div class="w-full h-2 bg-surface-800 rounded-full overflow-hidden">
+      <div class="h-full rounded-full ${overloaded ? 'bg-rose-500' : (loadPct > 85 ? 'bg-amber-500' : 'bg-cyan-500')}" style="width:${loadPct}%"></div>
+    </div>
+  </div></div>`;
+  el.innerHTML = html;
+}
+
+function renderRasterSVG(calc, targetElId) {
+  const el = document.getElementById(targetElId);
+  if (!el) return;
+  const refW = calc.resW > 1920 || calc.resH > 1080 ? 3840 : 1920;
+  const refH = refW === 3840 ? 2160 : 1080;
+  const refLabel = refW === 3840 ? '3840 × 2160 (4K UHD)' : '1920 × 1080 (Full HD)';
+
+  const boxW = 320, boxH = 180;
+  const scaleW = Math.min(1, calc.resW / refW);
+  const scaleH = Math.min(1, calc.resH / refH);
+  const wallW = Math.max(24, Math.round(boxW * scaleW));
+  const wallH = Math.max(20, Math.round(boxH * scaleH));
+
+  el.innerHTML = `
+  <div class="bg-surface-950 border border-slate-800 rounded-xl p-3">
+    <svg viewBox="0 0 340 205" class="w-full h-auto max-h-44">
+      <rect x="10" y="6" width="${boxW}" height="${boxH}" fill="#0f172a" stroke="#475569" stroke-width="1.5" stroke-dasharray="4,3" rx="3"/>
+      <rect x="10" y="6" width="${wallW}" height="${wallH}" fill="#7c3aed" fill-opacity="0.35" stroke="#a78bfa" stroke-width="2" rx="2"/>
+      <text x="${10 + wallW / 2}" y="${6 + wallH / 2 + 4}" fill="#ffffff" font-size="11" font-weight="700" font-family="JetBrains Mono" text-anchor="middle">${calc.resW} × ${calc.resH} px</text>
+      <text x="${10 + boxW / 2}" y="${boxH + 20}" fill="#94a3b8" font-size="10" font-family="JetBrains Mono" text-anchor="middle">Reference Raster: ${refLabel}</text>
+    </svg>
+  </div>`;
+}
+
+// ============================================================================
+// 5. TAB 1: REQUIREMENTS WIZARD LOGIC
+// ============================================================================
+function getWizardRecommendation() {
+  const env = document.getElementById('wiz-env').value;
+  const targetW = Math.max(1, parseFloat(document.getElementById('wiz-width').value) || 5);
+  const targetH = Math.max(1, parseFloat(document.getElementById('wiz-height').value) || 3);
+  const minDist = Math.max(1, parseFloat(document.getElementById('wiz-dist').value) || 3.5);
+  const powerKey = document.getElementById('wiz-power').value;
+  const mount = document.querySelector('.wiz-mount-card.active-mount')?.dataset.mount || 'flown';
+
+  // Filter cabinets by environment and viewing distance
+  const candidates = CABINETS.filter(c => c.id !== 'custom' && (env === 'outdoor' ? c.env === 'outdoor' : true));
+  let bestCab = candidates[0];
+  let bestScore = Infinity;
+  candidates.forEach(c => {
+    const distDiff = Math.abs(c.pitchMm - minDist);
+    const envBonus = c.env === env ? 0 : 2;
+    const score = distDiff + envBonus;
+    if (score < bestScore) { bestScore = score; bestCab = c; }
+  });
+
+  const cols = Math.max(1, Math.round((targetW * 1000) / bestCab.widthMm));
+  const rows = Math.max(1, Math.round((targetH * 1000) / bestCab.heightMm));
+
+  const tempWall = {
+    id: 'wiz-preview',
+    name: document.getElementById('wiz-name').value || 'New LED Wall',
+    cabinetId: bestCab.id,
+    cols, rows,
+    mount,
+    curveDeg: mount === 'curved' ? 5 : 0,
+    processorId: 'novastar-mctrl4k',
+    dataPattern: 'h-snake-tl',
+    bitDepth: 8,
+    redundancy: false,
+    powerSpecKey: powerKey,
+    cabsPerPowerOverride: 'auto'
+  };
+  // Auto-pick VX1000 for smaller walls, MCTRL4K for larger
+  const tempCalc = calculateWall(tempWall);
+  if (tempCalc.totalPixels <= 6000000 && tempCalc.portsUsed <= 10) {
+    tempWall.processorId = 'novastar-vx1000';
+  }
+  return { wall: tempWall, calc: calculateWall(tempWall) };
+}
+
+
+function renderWall3DSVG(wall, calc, targetElId) {
+  const container = document.getElementById(targetElId);
+  if (!container) return;
+
+  const { cols, rows, cab } = calc;
+  const mount = wall.mount || 'flown';
+  const svgW = 540, svgH = 310;
+
+  // Isometric projection helpers
+  const maxSpanW = 290, maxSpanH = 165;
+  const cabRatio = cab.widthMm / cab.heightMm;
+  let cellW = Math.min(34, maxSpanW / cols);
+  let cellH = cellW / cabRatio;
+  if (cellH * rows > maxSpanH) {
+    cellH = maxSpanH / rows;
+    cellW = cellH * cabRatio;
+  }
+
+  const totalW = cols * cellW;
+  const totalH = rows * cellH;
+  const depthPx = Math.max(10, Math.min(24, (cab.depthMm / 100) * 18));
+
+  // Project 3D point (x, y, z) -> 2D screen (sx, sy)
+  // x: right, y: down, z: depth back
+  const originX = (svgW - totalW) / 2 - 18;
+  const originY = (svgH - totalH) / 2 + 12;
+
+  const proj = (x, y, z, colIdx = 0) => {
+    let px = x, pz = z;
+    if (mount === 'curved') {
+      const norm = (colIdx / Math.max(1, cols)) - 0.5;
+      pz -= Math.cos(norm * Math.PI) * 28 - 14;
+    } else if (mount === 'corner90' && colIdx >= Math.ceil(cols * 0.6)) {
+      const splitX = Math.ceil(cols * 0.6) * cellW;
+      const wing = x - splitX;
+      px = splitX;
+      pz = z - wing * 0.75;
+    } else if (mount === 'ceiling') {
+      // Tilt into horizontal overhead canopy
+      return {
+        x: originX + px + y * 0.55 + pz * 0.35,
+        y: originY - 25 + y * 0.42 - pz * 0.25
+      };
+    }
+    return {
+      x: originX + px + pz * 0.78,
+      y: originY + y - pz * 0.42
+    };
+  };
+
+  let svg = `<svg viewBox="0 0 ${svgW} ${svgH}" class="w-full h-auto max-h-[340px] select-none" xmlns="http://www.w3.org/2000/svg">
+    <defs>
+      <linearGradient id="screenGlow-${targetElId}" x1="0%" y1="0%" x2="100%" y2="100%">
+        <stop offset="0%" stop-color="#312e81"/>
+        <stop offset="50%" stop-color="#4c1d95"/>
+        <stop offset="100%" stop-color="#0f766e"/>
+      </linearGradient>
+    </defs>`;
+
+  // Floor shadow / stage plane
+  svg += `<ellipse cx="${svgW / 2}" cy="${svgH - 22}" rx="${Math.min(220, totalW * 0.65)}" ry="14" fill="#0f172a" opacity="0.55"/>`;
+
+  // Rigging / Mounting Structure (Back/Top/Bottom)
+  if (mount === 'flown' || mount === 'curved' || mount === 'corner90') {
+    const tL = proj(-10, -22, depthPx * 0.5, 0);
+    const tR = proj(totalW + 10, -22, depthPx * 0.5, cols);
+    svg += `<line x1="${tL.x}" y1="${tL.y}" x2="${tR.x}" y2="${tR.y}" stroke="#94a3b8" stroke-width="5" stroke-linecap="round"/>`;
+    svg += `<line x1="${tL.x}" y1="${tL.y - 4}" x2="${tR.x}" y2="${tR.y - 4}" stroke="#cbd5e1" stroke-width="1.5" stroke-dasharray="6,4"/>`;
+    for (let p = 0; p < calc.pickupPoints; p++) {
+      const cx = (p / Math.max(1, calc.pickupPoints - 1)) * totalW;
+      const cIdx = Math.round((p / Math.max(1, calc.pickupPoints - 1)) * cols);
+      const topPt = proj(cx, -22, depthPx * 0.5, cIdx);
+      const botPt = proj(cx, 0, depthPx * 0.5, cIdx);
+      svg += `<line x1="${topPt.x}" y1="${topPt.y}" x2="${botPt.x}" y2="${botPt.y}" stroke="#a78bfa" stroke-width="2"/>`;
+      svg += `<line x1="${topPt.x}" y1="${topPt.y - 26}" x2="${topPt.x}" y2="${topPt.y}" stroke="#64748b" stroke-width="1.5" stroke-dasharray="3,2"/>`;
+    }
+  } else if (mount === 'ground' || mount === 'totem' || mount === 'mobile') {
+    const bL = proj(-8, totalH, depthPx * 0.5, 0);
+    const bR = proj(totalW + 8, totalH, depthPx * 0.5, cols);
+    const bBackL = proj(-8, totalH, depthPx + 36, 0);
+    const bBackR = proj(totalW + 8, totalH, depthPx + 36, cols);
+    svg += `<polygon points="${bL.x},${bL.y} ${bR.x},${bR.y} ${bBackR.x},${bBackR.y} ${bBackL.x},${bBackL.y}" fill="#334155" stroke="#64748b" stroke-width="1.2"/>`;
+    if (mount === 'mobile') {
+      svg += `<circle cx="${bL.x + 28}" cy="${bL.y + 14}" r="11" fill="#1e293b" stroke="#94a3b8" stroke-width="2"/>`;
+      svg += `<circle cx="${bR.x - 28}" cy="${bR.y + 14}" r="11" fill="#1e293b" stroke="#94a3b8" stroke-width="2"/>`;
+    }
+  }
+
+  // Draw 3D Cabinets (back-to-front / left-to-right)
+  for (let r = 0; r < rows; r++) {
+    for (let c = 0; c < cols; c++) {
+      const x0 = c * cellW, x1 = (c + 1) * cellW;
+      const y0 = r * cellH, y1 = (r + 1) * cellH;
+
+      const fTL = proj(x0, y0, 0, c), fTR = proj(x1, y0, 0, c + 1);
+      const fBR = proj(x1, y1, 0, c + 1), fBL = proj(x0, y1, 0, c);
+
+      const bTL = proj(x0, y0, depthPx, c), bTR = proj(x1, y0, depthPx, c + 1);
+      const bBR = proj(x1, y1, depthPx, c + 1);
+
+      // Top face (row 0)
+      if (r === 0) {
+        svg += `<polygon points="${fTL.x},${fTL.y} ${fTR.x},${fTR.y} ${bTR.x},${bTR.y} ${bTL.x},${bTL.y}" fill="#475569" stroke="#1e293b" stroke-width="0.6"/>`;
+      }
+      // Right side depth face (last col)
+      if (c === cols - 1) {
+        svg += `<polygon points="${fTR.x},${fTR.y} ${bTR.x},${bTR.y} ${bBR.x},${bBR.y} ${fBR.x},${fBR.y}" fill="#334155" stroke="#1e293b" stroke-width="0.6"/>`;
+      }
+      // Front LED module face
+      svg += `<polygon points="${fTL.x},${fTL.y} ${fTR.x},${fTR.y} ${fBR.x},${fBR.y} ${fBL.x},${fBL.y}" fill="url(#screenGlow-${targetElId})" stroke="#8b5cf6" stroke-width="0.6" stroke-opacity="0.55"/>`;
+    }
+  }
+
+  // Front screen overlay label
+  const mid = proj(totalW / 2, totalH / 2, 0, Math.floor(cols / 2));
+  svg += `<rect x="${mid.x - 74}" y="${mid.y - 18}" width="148" height="34" rx="6" fill="#090b10" fill-opacity="0.72" stroke="#8b5cf6" stroke-width="1"/>`;
+  svg += `<text x="${mid.x}" y="${mid.y - 3}" fill="#ffffff" font-size="10.5" font-weight="700" font-family="JetBrains Mono" text-anchor="middle">${calc.widthM.toFixed(2)}m × ${calc.heightM.toFixed(2)}m</text>`;
+  svg += `<text x="${mid.x}" y="${mid.y + 10}" fill="#c4b5fd" font-size="9" font-family="JetBrains Mono" text-anchor="middle">${calc.resW}×${calc.resH} px · ${mount.toUpperCase()}</text>`;
+
+  // Bottom 3D Spec Caption
+  svg += `<text x="${svgW / 2}" y="${svgH - 4}" fill="#94a3b8" font-size="9.5" font-family="JetBrains Mono" text-anchor="middle">3D Isometric View · Depth: ${cab.depthMm}mm · ${calc.totalCabs} Cabinets (${calc.totalWeightKg} kg)</text>`;
+  svg += `</svg>`;
+  container.innerHTML = svg;
+}
+
+function renderWizardMountCards(activeMount = 'flown') {
+  const mounts = [
+    { id: 'flown', label: 'Flown', sub: 'Truss + Flightbar', icon: 'arrow-up-from-line' },
+    { id: 'ground', label: 'Ground Stack', sub: 'Base + Ballast', icon: 'layers' },
+    { id: 'curved', label: 'Curved', sub: 'Concave / Convex', icon: 'spline' },
+    { id: 'wall', label: 'Wall Mount', sub: 'Fixed Bracket', icon: 'frame' },
+    { id: 'ceiling', label: 'Ceiling Canopy', sub: 'Overhead Grid', icon: 'grid' },
+    { id: 'corner90', label: '90° L-Corner', sub: 'Cube / Wrap', icon: 'box' },
+    { id: 'totem', label: 'Totem / Pylon', sub: 'Vertical Column', icon: 'columns' },
+    { id: 'mobile', label: 'Mobile Rig', sub: 'Trailer Stage', icon: 'truck' },
+  ];
+  const el = document.getElementById('wiz-mount-cards');
+  el.innerHTML = mounts.map(m => {
+    const isAct = m.id === activeMount;
+    return `<button type="button" data-mount="${m.id}" class="wiz-mount-card ${isAct ? 'active-mount border-violet-500 bg-violet-500/15 text-white' : 'border-slate-700 bg-surface-950 text-slate-300'} border rounded-xl p-2.5 text-left hover:border-violet-400 transition">
+      <i data-lucide="${m.icon}" class="w-4 h-4 mb-1 ${isAct ? 'text-violet-400' : 'text-slate-400'}"></i>
+      <div class="text-xs font-semibold">${m.label}</div>
+      <div class="text-[10px] text-slate-400">${m.sub}</div>
+    </button>`;
+  }).join('');
+  lucide.createIcons();
+  el.querySelectorAll('.wiz-mount-card').forEach(btn => {
+    btn.addEventListener('click', () => {
+      renderWizardMountCards(btn.dataset.mount);
+      updateWizardPreview();
+    });
+  });
+}
+
+function updateWizardPreview() {
+  const { wall, calc } = getWizardRecommendation();
+  document.getElementById('wiz-grid-label').textContent = `${calc.cols} × ${calc.rows} (${calc.totalCabs} cabs)`;
+  document.getElementById('wiz-res-label').textContent = `${calc.resW} × ${calc.resH} px`;
+
+  document.getElementById('wiz-preview-stats').innerHTML = `
+    <div class="bg-surface-950 border border-slate-800 rounded-xl p-3">
+      <div class="text-[11px] text-slate-400">Recommended Panel</div>
+      <div class="text-xs font-bold text-white mt-0.5 truncate">${calc.cab.brand} ${calc.cab.pitchMm}mm</div>
+      <div class="text-[11px] text-violet-400 mono">${calc.widthM.toFixed(1)}m × ${calc.heightM.toFixed(1)}m</div>
+    </div>
+    <div class="bg-surface-950 border border-slate-800 rounded-xl p-3">
+      <div class="text-[11px] text-slate-400">Processor &amp; Data</div>
+      <div class="text-xs font-bold text-white mt-0.5 truncate">${calc.proc.name}</div>
+      <div class="text-[11px] text-cyan-400 mono">${calc.portsUsed}× CAT6a Lines</div>
+    </div>
+    <div class="bg-surface-950 border border-slate-800 rounded-xl p-3">
+      <div class="text-[11px] text-slate-400">Power Feeds (${calc.pwrSpec.amps}A)</div>
+      <div class="text-xs font-bold text-white mt-0.5">${calc.powerChains.length}× Circuits</div>
+      <div class="text-[11px] text-amber-400 mono">Max ${calc.maxCabsPerPower} cabs/cable</div>
+    </div>
+    <div class="bg-surface-950 border border-slate-800 rounded-xl p-3">
+      <div class="text-[11px] text-slate-400">Total Weight</div>
+      <div class="text-xs font-bold text-white mt-0.5">${calc.totalWeightKg} kg</div>
+      <div class="text-[11px] text-emerald-400 mono">${calc.flightcases} Flightcases</div>
+    </div>
+  `;
+
+  renderWallMapSVG(wall, calc, 'both', 'wiz-svg-grid', false);
+  renderRasterSVG(calc, 'wiz-svg-raster');
+
+  // Guide cards
+  document.getElementById('wiz-guide-cards').innerHTML = `
+    <div class="p-3 rounded-xl bg-surface-950 border border-slate-800 space-y-1">
+      <div class="text-xs font-semibold text-violet-300">Pixel Pitch &amp; Distance</div>
+      <p class="text-[11px] text-slate-400 leading-relaxed">2.5–2.8mm for close indoor stages (2.5m+). 3.9mm for standard indoor/events (3.5m+). 4.8mm+ for bright outdoor (5m+).</p>
+    </div>
+    <div class="p-3 rounded-xl bg-surface-950 border border-slate-800 space-y-1">
+      <div class="text-xs font-semibold text-amber-300">Power Daisy-Chaining</div>
+      <p class="text-[11px] text-slate-400 leading-relaxed">A 230V/16A line safely carries 3,000W (e.g. 10× 300W cabinets). A 120V/20A US line carries 1,920W (6× cabinets).</p>
+    </div>
+    <div class="p-3 rounded-xl bg-surface-950 border border-slate-800 space-y-1">
+      <div class="text-xs font-semibold text-cyan-300">Signal Port Limit</div>
+      <p class="text-[11px] text-slate-400 leading-relaxed">Each 1G RJ45 Ethernet output carries up to 650,000 px @ 60Hz (8-bit). Add Hot Backup to double homerun cables.</p>
+    </div>
+  `;
+}
+
+// ============================================================================
+// 6. TAB 2: STUDIO RENDERING & EVENT BINDING
+// ============================================================================
+function getActiveWall() {
+  return state.walls.find(w => w.id === state.activeWallId) || state.walls[0];
+}
+
+function renderWallTabs() {
+  const list = document.getElementById('wall-selector-list');
+  list.innerHTML = state.walls.map((w, idx) => {
+    const calc = calculateWall(w);
+    const active = w.id === state.activeWallId;
+    return `<button data-wall-id="${w.id}" class="wall-pill flex items-center gap-2 px-3 py-1.5 rounded-xl text-xs font-medium border transition ${active ? 'bg-violet-600/25 border-violet-500 text-white' : 'bg-surface-950 border-slate-800 text-slate-400 hover:text-white hover:border-slate-700'}">
+      <span class="w-2 h-2 rounded-full ${active ? 'bg-violet-400' : 'bg-slate-600'}"></span>
+      <span>${w.name}</span>
+      <span class="mono text-[10px] opacity-75">${calc.widthM.toFixed(1)}×${calc.heightM.toFixed(1)}m</span>
+    </button>`;
+  }).join('');
+
+  list.querySelectorAll('.wall-pill').forEach(btn => {
+    btn.addEventListener('click', () => {
+      state.activeWallId = btn.dataset.wallId;
+      renderAll();
+    });
+  });
+
+  // Update header global stats
+  let totalCabs = 0, totalMaxW = 0;
+  state.walls.forEach(w => {
+    const c = calculateWall(w);
+    totalCabs += c.totalCabs;
+    totalMaxW += c.maxWatts;
+  });
+  document.getElementById('hdr-walls-count').textContent = state.walls.length;
+  document.getElementById('hdr-cabs-count').textContent = totalCabs;
+  document.getElementById('hdr-power-kw').textContent = (totalMaxW / 1000).toFixed(1);
+}
+
+function renderStudio() {
+  const wall = getActiveWall();
+  const calc = calculateWall(wall);
+
+  // Sync form controls
+  document.getElementById('cfg-wall-badge').textContent = `WALL ${state.walls.indexOf(wall) + 1} OF ${state.walls.length}`;
+  document.getElementById('cfg-name').value = wall.name;
+  document.getElementById('cfg-cabinet').value = wall.cabinetId;
+  document.getElementById('cfg-cols').value = wall.cols;
+  document.getElementById('cfg-rows').value = wall.rows;
+  document.getElementById('cfg-mount').value = wall.mount;
+  document.getElementById('cfg-curve').value = String(wall.curveDeg);
+  document.getElementById('cfg-stage-x').value = wall.stageX ?? 0;
+  document.getElementById('cfg-stage-y').value = wall.stageY ?? 1.5;
+  document.getElementById('cfg-combine-power').checked = state.combinePower;
+  document.getElementById('cfg-combine-signal').checked = state.combineSignal;
+  const procAssignSel = document.getElementById('cfg-assigned-proc');
+  procAssignSel.innerHTML = state.processors.map(p => {
+    const m = PROCESSORS.find(x => x.id === p.modelId) || PROCESSORS[0];
+    return `<option value="${p.id}">${escapeHtml(p.name)} — ${m.name}</option>`;
+  }).join('');
+  procAssignSel.value = calc.procUnit ? calc.procUnit.id : state.processors[0].id;
+  document.getElementById('btn-del-proc').classList.toggle('hidden', state.processors.length <= 1);
+  document.getElementById('cfg-processor').value = calc.procUnit ? calc.procUnit.modelId : wall.processorId;
+  document.getElementById('cfg-data-pattern').value = wall.dataPattern;
+  document.getElementById('cfg-bitdepth').value = String(wall.bitDepth);
+  document.getElementById('cfg-redundancy').checked = wall.redundancy;
+  document.getElementById('cfg-power-spec').value = wall.powerSpecKey;
+  document.getElementById('cfg-cabs-per-power').value = String(wall.cabsPerPowerOverride);
+
+  const custPanel = document.getElementById('custom-cab-panel');
+  if (wall.cabinetId === 'custom') {
+    custPanel.classList.remove('hidden');
+    document.getElementById('cust-w-mm').value = wall.customCab.widthMm;
+    document.getElementById('cust-h-mm').value = wall.customCab.heightMm;
+    document.getElementById('cust-px-w').value = wall.customCab.pxW;
+    document.getElementById('cust-px-h').value = wall.customCab.pxH;
+    document.getElementById('cust-max-w').value = wall.customCab.maxPowerW;
+    document.getElementById('cust-kg').value = wall.customCab.weightKg;
+  } else {
+    custPanel.classList.add('hidden');
+  }
+
+  // Power callout
+  document.getElementById('power-rule-callout').innerHTML = `
+    <div class="font-semibold">1 Power Cable = Max ${calc.maxCabsPerPower} Cabinets (${(calc.maxCabsPerPower * calc.cab.maxPowerW).toLocaleString()}W)</div>
+    <div class="text-amber-200/80 mt-0.5">This wall needs <strong>${calc.powerChains.length}× power feed cables</strong> (${calc.pwrSpec.label}) and <strong>${calc.powerJumpers}× power-link jumpers</strong>.</div>
+  `;
+
+  // KPI strip
+  document.getElementById('studio-kpis').innerHTML = [
+    { label: 'Dimensions', val: `${calc.widthM.toFixed(2)} × ${calc.heightM.toFixed(2)} m`, sub: `${calc.areaM2.toFixed(1)} m²`, col: 'text-white' },
+    { label: 'Resolution', val: `${calc.resW} × ${calc.resH}`, sub: `${(calc.totalPixels / 1e6).toFixed(2)}M px`, col: 'text-cyan-300' },
+    { label: 'Cabinets', val: `${calc.totalCabs} pcs`, sub: `${calc.cols}W × ${calc.rows}H`, col: 'text-violet-300' },
+    { label: 'Power (Max/Avg)', val: `${(calc.maxWatts / 1000).toFixed(2)} kW`, sub: `Avg ${(calc.avgWatts / 1000).toFixed(2)} kW`, col: 'text-amber-300' },
+    { label: 'Signal Lines', val: `${calc.totalDataHomeruns}× CAT6a`, sub: `${calc.portsUsed} ports${wall.redundancy ? ' + Backup' : ''}`, col: 'text-emerald-300' },
+    { label: 'Wall Weight', val: `${calc.totalWeightKg} kg`, sub: `${calc.flightcases} cases`, col: 'text-slate-200' },
+  ].map(k => `<div class="bg-surface-900 border border-slate-800 rounded-xl p-3">
+    <div class="text-[11px] text-slate-400">${k.label}</div>
+    <div class="text-sm font-bold mono ${k.col} mt-0.5">${k.val}</div>
+    <div class="text-[11px] text-slate-500">${k.sub}</div>
+  </div>`).join('');
+
+  // Layer buttons
+  document.querySelectorAll('.map-layer-btn').forEach(btn => {
+    const act = btn.dataset.layer === state.mapLayer;
+    btn.className = `map-layer-btn px-2.5 py-1 rounded-lg text-xs font-medium transition ${act ? 'bg-violet-600 text-white' : 'text-slate-400 hover:text-white'}`;
+  });
+  const layerNames = { data: 'Data Port Flow (Rear)', power: 'Power Cable Feeds (Rear)', both: 'Combined Data + Power (Rear)', rigging: 'Rigging & Point Loads', '3d': '3D Isometric Structure View', 'stage2d': 'Full Stage 2D Interconnection', 'stage3d': 'Full Stage 3D Alignment' };
+  document.getElementById('map-view-subtitle').textContent = `— ${layerNames[state.mapLayer]}`;
+
+  if (state.mapLayer === '3d') {
+    renderWall3DSVG(wall, calc, 'studio-map-svg');
+  } else if (state.mapLayer === 'stage2d') {
+    renderStage2DSVG('studio-map-svg');
+  } else if (state.mapLayer === 'stage3d') {
+    renderStage3DSVG('studio-map-svg');
+  } else {
+    renderWallMapSVG(wall, calc, state.mapLayer, 'studio-map-svg', true);
+  }
+  renderProcessorSVG(calc, 'studio-proc-svg');
+  renderRasterSVG(calc, 'studio-raster-svg');
+
+  const sharedUsed = calc.procAlloc ? calc.procAlloc.totalPortsUsed : calc.portsUsed;
+  document.getElementById('proc-load-pill').textContent = `${sharedUsed}/${calc.proc.ports} Shared Ports`;
+  document.getElementById('raster-ratio-pill').textContent = `AR ${calc.arW}:${calc.arH} (${calc.diff169 > 0 ? '+' : ''}${calc.diff169}% vs 16:9)`;
+
+  // Legend
+  const legendEl = document.getElementById('map-legend');
+  if (state.mapLayer === 'data' || state.mapLayer === 'both') {
+    legendEl.innerHTML = calc.dataPorts.map((ch, idx) => {
+      const gNum = (calc.portOffset || 0) + idx + 1;
+      return `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-surface-950 border border-slate-800 mono text-[10px]"><span class="w-2 h-2 rounded-full" style="background:${PORT_COLORS[(gNum - 1) % PORT_COLORS.length]}"></span>OUT${gNum}: ${ch.length} cabs</span>`;
+    }).join('');
+  } else if (state.mapLayer === 'power') {
+    legendEl.innerHTML = calc.powerChains.map((ch, idx) => `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-surface-950 border border-slate-800 mono text-[10px]"><span class="w-2 h-2 rounded-full" style="background:${POWER_COLORS[idx % POWER_COLORS.length]}"></span>AC-${idx + 1}: ${ch.length} cabs (${ch.length * calc.cab.maxPowerW}W)</span>`).join('');
+  } else if (state.mapLayer === '3d') {
+    legendEl.innerHTML = `<span class="text-violet-300">3D Isometric Preview · Mount: ${wall.mount.toUpperCase()} · Depth: ${calc.cab.depthMm}mm</span>`;
+  } else if (state.mapLayer === 'stage2d' || state.mapLayer === 'stage3d') {
+    const stg = calculateStage();
+    legendEl.innerHTML = `<span class="text-cyan-300">Drag/touch any wall to reposition · ${stg.stageDataPorts.length}× Ports (${stg.totalDataCableM.toFixed(1)}m) · ${stg.stagePowerChains.length}× Circuits (${stg.totalPowerCableM.toFixed(1)}m)</span>`;
+  } else {
+    legendEl.innerHTML = `<span class="text-slate-400">Pickup points: ${calc.pickupPoints} · Est. ${calc.loadPerPointKn} kN/point · Total ${calc.totalWeightKg} kg</span>`;
+  }
+}
+
+// ============================================================================
+// 7. TAB 3: LIVE PLAYBACK ENGINE
+// ============================================================================
+let pbAnimId = null;
+function renderPlaybackLoop() {
+  if (state.activeTab !== 'playback') {
+    pbAnimId = null;
+    return;
+  }
+  const canvas = document.getElementById('playback-canvas');
+  const ctx = canvas.getContext('2d');
+  const wall = getActiveWall();
+  const calc = calculateWall(wall);
+
+  // Scale canvas proportionally to wall aspect ratio (max 960px wide)
+  const scale = Math.min(920 / calc.resW, 480 / calc.resH, 1);
+  const w = Math.max(240, Math.round(calc.resW * scale));
+  const h = Math.max(140, Math.round(calc.resH * scale));
+  if (canvas.width !== w || canvas.height !== h) {
+    canvas.width = w;
+    canvas.height = h;
+  }
+
+  if (state.playback.playing) state.playback.tick += 1;
+  const t = state.playback.tick;
+  const pat = state.playback.pattern;
+
+  ctx.clearRect(0, 0, w, h);
+
+  if (pat === 'custom-media' && (state.playback.mediaType === 'image' || state.playback.mediaType === 'video')) {
+    const src = state.playback.mediaType === 'video' ? document.getElementById('pb-hidden-video') : state.playback.mediaImg;
+    if (src) {
+      const sw = src.videoWidth || src.naturalWidth || w;
+      const sh = src.videoHeight || src.naturalHeight || h;
+      if (state.playback.fitMode === 'cover') {
+        const s = Math.max(w / sw, h / sh);
+        const dw = sw * s, dh = sh * s;
+        ctx.drawImage(src, (w - dw) / 2, (h - dh) / 2, dw, dh);
+      } else {
+        ctx.fillStyle = '#000';
+        ctx.fillRect(0, 0, w, h);
+        const s = Math.min(w / sw, h / sh);
+        const dw = sw * s, dh = sh * s;
+        ctx.drawImage(src, (w - dw) / 2, (h - dh) / 2, dw, dh);
+      }
+    }
+  } else if (pat === 'smpte') {
+    const colors = ['#cbd5e1', '#eab308', '#06b6d4', '#22c55e', '#d946ef', '#ef4444', '#2563eb'];
+    const bw = w / colors.length;
+    colors.forEach((c, i) => { ctx.fillStyle = c; ctx.fillRect(i * bw, 0, bw + 1, h * 0.72); });
+    const bot = ['#2563eb', '#0f172a', '#d946ef', '#0f172a', '#06b6d4', '#0f172a', '#cbd5e1'];
+    bot.forEach((c, i) => { ctx.fillStyle = c; ctx.fillRect(i * bw, h * 0.72, bw + 1, h * 0.1); });
+    ctx.fillStyle = '#090b10'; ctx.fillRect(0, h * 0.82, w, h * 0.18);
+    ctx.fillStyle = '#fff'; ctx.font = 'bold 14px JetBrains Mono'; ctx.textAlign = 'center';
+    ctx.fillText(`${wall.name.toUpperCase()} — ${calc.resW}x${calc.resH}px`, w / 2, h * 0.93);
+  } else if (pat === 'grid') {
+    ctx.fillStyle = '#090b10';
+    ctx.fillRect(0, 0, w, h);
+    const step = 28;
+    const off = (t * 1.5) % step;
+    ctx.strokeStyle = '#334155';
+    ctx.lineWidth = 1;
+    for (let x = off; x < w; x += step) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, h); ctx.stroke(); }
+    for (let y = off; y < h; y += step) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(w, y); ctx.stroke(); }
+    // Diagonal sweep
+    const scanX = ((t * 4) % (w + 120)) - 60;
+    const grad = ctx.createLinearGradient(scanX - 40, 0, scanX + 40, 0);
+    grad.addColorStop(0, 'transparent');
+    grad.addColorStop(0.5, 'rgba(139, 92, 246, 0.55)');
+    grad.addColorStop(1, 'transparent');
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, 0, w, h);
+    // Center crosshair
+    ctx.strokeStyle = '#22d3ee'; ctx.lineWidth = 1.5;
+    ctx.beginPath(); ctx.arc(w / 2, h / 2, Math.min(w, h) * 0.25, 0, Math.PI * 2); ctx.stroke();
+    ctx.fillStyle = '#fff'; ctx.font = 'bold 15px JetBrains Mono'; ctx.textAlign = 'center';
+    ctx.fillText(`${calc.resW} × ${calc.resH} px`, w / 2, h / 2 + 5);
+  } else if (pat === 'gradient') {
+    const grad = ctx.createLinearGradient(0, 0, w, 0);
+    const shift = (t * 0.005) % 1;
+    grad.addColorStop(0, `hsl(${(shift * 360) % 360}, 85%, 50%)`);
+    grad.addColorStop(0.5, `hsl(${((shift + 0.33) * 360) % 360}, 85%, 50%)`);
+    grad.addColorStop(1, `hsl(${((shift + 0.66) * 360) % 360}, 85%, 50%)`);
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, 0, w, h);
+  } else if (pat === 'checker') {
+    const sz = Math.max(16, Math.round(w / calc.cols / 2));
+    const inv = Math.floor(t / 30) % 2 === 1;
+    for (let y = 0; y < h; y += sz) {
+      for (let x = 0; x < w; x += sz) {
+        const even = ((Math.floor(x / sz) + Math.floor(y / sz)) % 2 === 0) !== inv;
+        ctx.fillStyle = even ? '#f8fafc' : '#0f172a';
+        ctx.fillRect(x, y, sz, sz);
+      }
+    }
+  } else if (pat === 'white') {
+    ctx.fillStyle = '#ffffff';
+    ctx.fillRect(0, 0, w, h);
+  } else if (pat === 'mapping') {
+    ctx.fillStyle = '#0f172a';
+    ctx.fillRect(0, 0, w, h);
+  }
+
+  // Cabinet seams & port borders overlay
+  const cw = w / calc.cols;
+  const ch = h / calc.rows;
+  for (let r = 0; r < calc.rows; r++) {
+    for (let c = 0; c < calc.cols; c++) {
+      const x = c * cw, y = r * ch;
+      const d = calc.cabDataMap[`${r}-${c}`];
+      if (pat === 'mapping') {
+        ctx.fillStyle = d.color + '44';
+        ctx.fillRect(x + 1, y + 1, cw - 2, ch - 2);
+      }
+      if (state.playback.showPorts || pat === 'mapping') {
+        ctx.strokeStyle = d.color;
+        ctx.lineWidth = 2;
+        ctx.strokeRect(x + 1, y + 1, cw - 2, ch - 2);
+      } else if (state.playback.showSeams) {
+        ctx.strokeStyle = 'rgba(255,255,255,0.28)';
+        ctx.lineWidth = 1;
+        ctx.strokeRect(x, y, cw, ch);
+      }
+      if (state.playback.showSeams || pat === 'mapping') {
+        if (cw > 34) {
+          ctx.fillStyle = pat === 'white' ? '#0f172a' : '#ffffff';
+          ctx.font = 'bold 10px JetBrains Mono';
+          ctx.textAlign = 'center';
+          ctx.fillText(`C${c + 1}R${r + 1}`, x + cw / 2, y + ch / 2 - 2);
+          ctx.font = '9px JetBrains Mono';
+          ctx.fillText(`P${d.portIdx + 1}`, x + cw / 2, y + ch / 2 + 10);
+        }
+      }
+    }
+  }
+
+  // Brightness dimmer overlay
+  const bright = state.playback.brightness / 100;
+  if (bright < 1) {
+    ctx.fillStyle = `rgba(0,0,0,${1 - bright})`;
+    ctx.fillRect(0, 0, w, h);
+  }
+
+  pbAnimId = requestAnimationFrame(renderPlaybackLoop);
+}
+
+function updatePlaybackUI() {
+  const wall = getActiveWall();
+  const calc = calculateWall(wall);
+  document.getElementById('pb-wall-title').textContent = `${wall.name} — Live Pixel Canvas`;
+  document.getElementById('pb-wall-subtitle').textContent = `${calc.resW} × ${calc.resH} px · ${calc.widthM.toFixed(2)}m × ${calc.heightM.toFixed(2)}m · ${calc.cab.nits} Nits Peak`;
+
+  document.querySelectorAll('.pat-btn').forEach(b => {
+    const act = b.dataset.pat === state.playback.pattern;
+    b.className = `pat-btn px-3 py-2 rounded-xl border text-xs font-medium text-left transition ${act ? 'bg-emerald-600/20 border-emerald-500 text-white' : 'bg-surface-800 border-slate-700 text-slate-300 hover:border-emerald-500'}`;
+  });
+
+  const brightFactor = state.playback.brightness / 100;
+  const contentFactor = state.playback.pattern === 'white' ? 1.0 : 0.35;
+  const estDrawW = Math.round(calc.maxWatts * brightFactor * contentFactor);
+  document.getElementById('pb-live-metrics').innerHTML = `
+    <div class="flex justify-between"><span class="text-slate-400">Simulated Nit Output:</span><span class="mono text-white">${Math.round(calc.cab.nits * brightFactor)} Nits</span></div>
+    <div class="flex justify-between"><span class="text-slate-400">Est. Live Power Draw:</span><span class="mono text-amber-300">${estDrawW.toLocaleString()} W (${(estDrawW / calc.pwrSpec.voltage).toFixed(1)} A)</span></div>
+  `;
+
+  if (!pbAnimId && state.activeTab === 'playback') {
+    pbAnimId = requestAnimationFrame(renderPlaybackLoop);
+  }
+}
+
+// ============================================================================
+// 8. TAB 4: ENGINEERING BREAKDOWN
+// ============================================================================
+function renderEngineering() {
+  const calcs = state.walls.map(w => ({ wall: w, calc: calculateWall(w) }));
+  const totCabs = calcs.reduce((s, x) => s + x.calc.totalCabs, 0);
+  const totArea = calcs.reduce((s, x) => s + x.calc.areaM2, 0);
+  const totMaxKw = calcs.reduce((s, x) => s + x.calc.maxWatts, 0) / 1000;
+  const totAvgKw = calcs.reduce((s, x) => s + x.calc.avgWatts, 0) / 1000;
+  const stg = calculateStage();
+  const totCircuits = state.combinePower ? stg.stagePowerChains.length : calcs.reduce((s, x) => s + x.calc.powerChains.length, 0);
+  const totDataLines = state.combineSignal ? stg.stageDataPorts.length : calcs.reduce((s, x) => s + x.calc.totalDataHomeruns, 0);
+  const totKg = calcs.reduce((s, x) => s + x.calc.totalWeightKg, 0);
+
+  document.getElementById('eng-summary-cards').innerHTML = [
+    { label: 'Total Show Surface', val: `${totArea.toFixed(1)} m²`, sub: `${totCabs} total cabinets across ${state.walls.length} walls`, color: 'text-violet-300' },
+    { label: 'Total Power Demand', val: `${totMaxKw.toFixed(2)} kW Max`, sub: `Avg ${totAvgKw.toFixed(2)} kW · ${totCircuits}× Circuits`, color: 'text-amber-300' },
+    { label: 'Total Signal Homeruns', val: `${totDataLines}× CAT6a`, sub: `${state.processors.length}× Shared Processor${state.processors.length > 1 ? 's' : ''}`, color: 'text-cyan-300' },
+    { label: 'Total Rigged Weight', val: `${totKg.toLocaleString()} kg`, sub: `Excl. flightcases &amp; truss`, color: 'text-emerald-300' },
+  ].map(c => `<div class="bg-surface-900 border border-slate-800 rounded-2xl p-4">
+    <div class="text-xs text-slate-400">${c.label}</div>
+    <div class="text-xl font-bold mono ${c.color} mt-1">${c.val}</div>
+    <div class="text-xs text-slate-500 mt-1">${c.sub}</div>
+  </div>`).join('');
+
+  // Power table
+  document.getElementById('eng-power-table').innerHTML = `
+    <table class="w-full text-xs text-left">
+      <thead class="text-slate-400 border-b border-slate-800">
+        <tr><th class="py-2 pr-2">Wall</th><th class="py-2 pr-2">Supply</th><th class="py-2 pr-2">Cabs/Cable</th><th class="py-2 pr-2">Feeds</th><th class="py-2 pr-2">Jumpers</th><th class="py-2 text-right">Max / Avg</th></tr>
+      </thead>
+      <tbody class="divide-y divide-slate-800/70">
+        ${calcs.map(({ wall, calc }) => `<tr>
+          <td class="py-2.5 pr-2 font-medium text-white">${wall.name}</td>
+          <td class="py-2.5 pr-2 text-slate-300">${calc.pwrSpec.voltage}V/${calc.pwrSpec.amps}A</td>
+          <td class="py-2.5 pr-2 mono text-amber-300">${calc.maxCabsPerPower} max</td>
+          <td class="py-2.5 pr-2 mono text-white">${calc.powerChains.length}×</td>
+          <td class="py-2.5 pr-2 mono text-slate-300">${calc.powerJumpers}×</td>
+          <td class="py-2.5 text-right mono">${(calc.maxWatts / 1000).toFixed(2)} / ${(calc.avgWatts / 1000).toFixed(2)} kW</td>
+        </tr>`).join('')}
+      </tbody>
+    </table>`;
+
+  // Signal table
+  document.getElementById('eng-signal-table').innerHTML = `
+    <table class="w-full text-xs text-left">
+      <thead class="text-slate-400 border-b border-slate-800">
+        <tr><th class="py-2 pr-2">Wall</th><th class="py-2 pr-2">Processor</th><th class="py-2 pr-2">Ports</th><th class="py-2 pr-2">Homeruns</th><th class="py-2 pr-2">Jumpers</th><th class="py-2 text-right">Spares (+10%)</th></tr>
+      </thead>
+      <tbody class="divide-y divide-slate-800/70">
+        ${calcs.map(({ wall, calc }) => `<tr>
+          <td class="py-2.5 pr-2 font-medium text-white">${wall.name}</td>
+          <td class="py-2.5 pr-2 text-slate-300">${escapeHtml(calc.procUnit ? calc.procUnit.name : calc.proc.name)} · ${calc.proc.name}</td>
+          <td class="py-2.5 pr-2 mono text-cyan-300">${calc.portsUsed}</td>
+          <td class="py-2.5 pr-2 mono text-white">${calc.totalDataHomeruns}×</td>
+          <td class="py-2.5 pr-2 mono text-slate-300">${calc.dataJumpers}×</td>
+          <td class="py-2.5 text-right mono text-emerald-300">+${Math.max(1, Math.ceil(calc.dataJumpers * 0.1))} j / +${Math.max(1, Math.ceil(calc.totalDataHomeruns * 0.1))} h</td>
+        </tr>`).join('')}
+      </tbody>
+    </table>`;
+
+  // Rigging table
+  document.getElementById('eng-rigging-table').innerHTML = `
+    <table class="w-full text-xs text-left">
+      <thead class="text-slate-400 border-b border-slate-800">
+        <tr><th class="py-2 pr-2">Wall</th><th class="py-2 pr-2">Mount Type</th><th class="py-2 pr-2">Panel Weight</th><th class="py-2 pr-2">Hardware</th><th class="py-2 pr-2">Total Rigged</th><th class="py-2 pr-2">Pickup Pts</th><th class="py-2 text-right">Est. Point Load</th></tr>
+      </thead>
+      <tbody class="divide-y divide-slate-800/70">
+        ${calcs.map(({ wall, calc }) => `<tr>
+          <td class="py-2.5 pr-2 font-medium text-white">${wall.name}</td>
+          <td class="py-2.5 pr-2 text-slate-300 capitalize">${wall.mount}${wall.curveDeg ? ` (±${wall.curveDeg}°)` : ''}</td>
+          <td class="py-2.5 pr-2 mono">${Math.round(calc.panelWeightKg)} kg</td>
+          <td class="py-2.5 pr-2 mono">${Math.round(calc.riggingKg)} kg</td>
+          <td class="py-2.5 pr-2 mono font-semibold text-white">${calc.totalWeightKg} kg</td>
+          <td class="py-2.5 pr-2 mono">${calc.pickupPoints}×</td>
+          <td class="py-2.5 text-right mono text-violet-300">${calc.loadPerPointKn} kN / pt</td>
+        </tr>`).join('')}
+      </tbody>
+    </table>`;
+}
+
+// ============================================================================
+// 9. TAB 5: FULL A-Z PRODUCTION TECH RIDER GENERATOR
+// ============================================================================
+function renderTechRider() {
+  const calcs = state.walls.map(w => ({ wall: w, calc: calculateWall(w) }));
+  const meta = state.riderMeta;
+  const totMaxW = calcs.reduce((s, x) => s + x.calc.maxWatts, 0);
+  const totAvgW = calcs.reduce((s, x) => s + x.calc.avgWatts, 0);
+  const stgRider = calculateStage();
+  const totCircuits = state.combinePower ? stgRider.stagePowerChains.length : calcs.reduce((s, x) => s + x.calc.powerChains.length, 0);
+  const totKg = calcs.reduce((s, x) => s + x.calc.totalWeightKg, 0);
+  const totPackedKg = calcs.reduce((s, x) => s + x.calc.totalPackedKg, 0);
+
+  let html = `
+  <!-- Rider Header Banner -->
+  <div class="rider-header-bar bg-gradient-to-r from-violet-900 to-indigo-900 px-6 py-5 flex flex-wrap items-center justify-between gap-4 border-b border-violet-700/50">
+    <div>
+      <div class="text-[11px] font-bold uppercase tracking-widest text-violet-200">Video &amp; LED Production Technical Rider</div>
+      <h2 class="text-2xl font-extrabold text-white mt-0.5">${escapeHtml(meta.event)}</h2>
+      <div class="text-xs text-violet-100/80 mt-1">${escapeHtml(meta.venue)} · Date: ${escapeHtml(meta.date)} · Contact: ${escapeHtml(meta.contact)}</div>
+    </div>
+    <div class="text-right">
+      <div class="text-xs text-violet-200">Total LED Walls: <strong class="text-white">${calcs.length}</strong></div>
+      <div class="text-xs text-violet-200">Total Power: <strong class="text-white">${(totMaxW / 1000).toFixed(2)} kW Max</strong> (${totCircuits}× Circuits)</div>
+      <div class="text-xs text-violet-200">Total Rigged Weight: <strong class="text-white">${totKg.toLocaleString()} kg</strong></div>
+    </div>
+  </div>
+
+  <div class="p-6 space-y-8">
+    <!-- Section 1: System Signal Flow & All-Walls Summary -->
+    <div class="space-y-3">
+      <h3 class="text-sm font-bold uppercase tracking-wider text-violet-400 border-b border-slate-800 pb-1.5">1. Full Stage Alignment (3D &amp; 2D) &amp; Multi-Wall Summary</h3>
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+        <div class="rider-card bg-surface-950 border border-slate-800 rounded-xl p-4">
+          <div class="text-xs font-bold mb-2">Full Stage 3D Alignment View (All Walls)</div>
+          <div id="rider-stage-3d"></div>
+        </div>
+        <div class="rider-card bg-surface-950 border border-slate-800 rounded-xl p-4">
+          <div class="text-xs font-bold mb-2">Full Stage 2D Interconnection (${state.combinePower ? 'Combined Power' : 'Per-Wall Power'} · ${state.combineSignal ? 'Combined Signal' : 'Per-Wall Signal'})</div>
+          <div id="rider-stage-2d"></div>
+        </div>
+      </div>
+      <div class="rider-card bg-surface-950 border border-slate-800 rounded-xl p-4 overflow-x-auto">
+        <table class="w-full text-xs text-left">
+          <thead class="text-slate-400 border-b border-slate-800">
+            <tr>
+              <th class="py-2 pr-2">Wall Name</th>
+              <th class="py-2 pr-2">Panel Model</th>
+              <th class="py-2 pr-2">Size (m) &amp; Grid</th>
+              <th class="py-2 pr-2">Resolution</th>
+              <th class="py-2 pr-2">Processor</th>
+              <th class="py-2 pr-2">Data Lines</th>
+              <th class="py-2 pr-2">Power Feeds</th>
+              <th class="py-2 text-right">Rigged Wt</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-slate-800/60">
+            ${state.processors.map(pu => {
+              const m = PROCESSORS.find(x => x.id === pu.modelId) || PROCESSORS[0];
+              const alloc = getProcessorAllocation(pu.id);
+              const driven = alloc.assignedWalls.map(w => w.name).join(', ') || 'Unassigned';
+              return `<tr><td class="py-1.5 mono font-bold">1×</td><td class="py-1.5">${m.name} — ${escapeHtml(pu.name)} (Drives: ${escapeHtml(driven)})</td><td class="py-1.5 text-slate-400">Control</td><td class="py-1.5 text-right mono">${m.weightKg.toFixed(1)} kg</td></tr>`;
+            }).join('')}
+            ${calcs.map(({ wall, calc }) => `<tr>
+              <td class="py-2 pr-2 font-semibold">${escapeHtml(wall.name)}</td>
+              <td class="py-2 pr-2">${calc.cab.name}</td>
+              <td class="py-2 pr-2 mono">${calc.widthM.toFixed(2)}×${calc.heightM.toFixed(2)}m (${calc.cols}×${calc.rows})</td>
+              <td class="py-2 pr-2 mono">${calc.resW}×${calc.resH} px</td>
+              <td class="py-2 pr-2">${escapeHtml(calc.procUnit ? calc.procUnit.name : calc.proc.name)} (${calc.proc.name})</td>
+              <td class="py-2 pr-2 mono">${calc.totalDataHomeruns}× CAT6a</td>
+              <td class="py-2 pr-2 mono">${calc.powerChains.length}× (${calc.pwrSpec.amps}A)</td>
+              <td class="py-2 text-right mono">${calc.totalWeightKg} kg</td>
+            </tr>`).join('')}
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- Section 2: Per-Wall Technical Sheets, 3D Views & Dedicated 2D Signal/Power/Rigging Maps -->
+    ${calcs.map(({ wall, calc }, idx) => `
+    <div class="space-y-4 ${idx > 0 ? 'page-break' : ''}">
+      <h3 class="text-sm font-bold uppercase tracking-wider text-violet-400 border-b border-slate-800 pb-1.5">2.${idx + 1}. ${escapeHtml(wall.name)} — 3D View, Specs &amp; 2D Engineering Maps</h3>
+
+      <!-- Row A: Technical Specs + 3D Isometric Wall View -->
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+        <div class="rider-card bg-surface-950 border border-slate-800 rounded-xl p-4 text-xs space-y-1.5">
+          <div class="font-bold text-sm mb-2">Technical Specifications</div>
+          <div class="flex justify-between"><span class="text-slate-400">Cabinet:</span><span>${calc.cab.brand} (${calc.cab.pitchMm}mm)</span></div>
+          <div class="flex justify-between"><span class="text-slate-400">Brightness / IP:</span><span>${calc.cab.nits} Nits · ${calc.cab.ipRating}</span></div>
+          <div class="flex justify-between"><span class="text-slate-400">Refresh Rate:</span><span>${calc.cab.refreshHz} Hz</span></div>
+          <div class="flex justify-between"><span class="text-slate-400">Dimensions:</span><span class="mono">${calc.widthMm} × ${calc.heightMm} mm</span></div>
+          <div class="flex justify-between"><span class="text-slate-400">Surface Area:</span><span class="mono">${calc.areaM2.toFixed(2)} m²</span></div>
+          <div class="flex justify-between"><span class="text-slate-400">Resolution:</span><span class="mono">${calc.resW} × ${calc.resH} px</span></div>
+          <div class="flex justify-between"><span class="text-slate-400">Mounting:</span><span class="capitalize">${wall.mount}${wall.curveDeg ? ` (±${wall.curveDeg}°)` : ''}</span></div>
+          <div class="flex justify-between"><span class="text-slate-400">Power Limit:</span><span class="mono">${calc.maxCabsPerPower} cabs/cable (${calc.powerChains.length}×)</span></div>
+          <div class="flex justify-between"><span class="text-slate-400">Pickup Points:</span><span class="mono">${calc.pickupPoints}× @ ${calc.loadPerPointKn} kN</span></div>
+        </div>
+        <div class="md:col-span-2 rider-card bg-surface-950 border border-slate-800 rounded-xl p-4">
+          <div class="text-xs font-bold mb-2">3D Isometric Wall &amp; Rigging Illustration</div>
+          <div id="rider-3d-${wall.id}"></div>
+        </div>
+      </div>
+
+      <!-- Row B: Dedicated 2D Signal Mapping & 2D Power Mapping -->
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <div class="rider-card bg-surface-950 border border-slate-800 rounded-xl p-4 space-y-2">
+          <div class="flex items-center justify-between text-xs font-bold">
+            <span>2D Signal / Data Mapping (Rear View)</span>
+            <span class="mono text-cyan-400">${calc.totalDataHomeruns}× CAT6a (${calc.portsUsed} ports)</span>
+          </div>
+          <div id="rider-data-${wall.id}"></div>
+        </div>
+        <div class="rider-card bg-surface-950 border border-slate-800 rounded-xl p-4 space-y-2">
+          <div class="flex items-center justify-between text-xs font-bold">
+            <span>2D Power Cable Mapping (Rear View)</span>
+            <span class="mono text-amber-400">${calc.powerChains.length}× Feeds (${calc.maxCabsPerPower} cabs/line)</span>
+          </div>
+          <div id="rider-power-${wall.id}"></div>
+        </div>
+      </div>
+
+      <!-- Row C: Processor Port Allocation & Display Raster Comparison -->
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <div class="rider-card bg-surface-950 border border-slate-800 rounded-xl p-4 space-y-2">
+          <div class="text-xs font-bold">Processor Output Port Diagram</div>
+          <div id="rider-proc-${wall.id}"></div>
+        </div>
+        <div class="rider-card bg-surface-950 border border-slate-800 rounded-xl p-4 space-y-2">
+          <div class="text-xs font-bold">2D Pixel Canvas vs. Standard Signal Raster</div>
+          <div id="rider-raster-${wall.id}"></div>
+        </div>
+      </div>
+    </div>`).join('')}
+
+    <!-- Section 3: Complete Packing List (Packliste / BOM) -->
+    <div class="page-break space-y-3">
+      <h3 class="text-sm font-bold uppercase tracking-wider text-violet-400 border-b border-slate-800 pb-1.5">3. Complete Equipment &amp; Cable Packing List (Packliste)</h3>
+      <div class="rider-card bg-surface-950 border border-slate-800 rounded-xl p-4 overflow-x-auto">
+        <table class="w-full text-xs text-left">
+          <thead class="text-slate-400 border-b border-slate-800">
+            <tr><th class="py-2 pr-2">Qty</th><th class="py-2 pr-2">Item Description</th><th class="py-2 pr-2">Category</th><th class="py-2 text-right">Est. Weight</th></tr>
+          </thead>
+          <tbody class="divide-y divide-slate-800/60">
+            ${calcs.map(({ wall, calc }) => `
+              <tr><td class="py-1.5 mono font-bold">${calc.totalCabs}×</td><td class="py-1.5">${calc.cab.name} (${escapeHtml(wall.name)})</td><td class="py-1.5 text-slate-400">LED Panels</td><td class="py-1.5 text-right mono">${Math.round(calc.panelWeightKg)} kg</td></tr>
+              <tr><td class="py-1.5 mono font-bold">${calc.flightcases}×</td><td class="py-1.5">Flightcase (${calc.cab.caseCap}-in-1) for ${calc.cab.brand}</td><td class="py-1.5 text-slate-400">Transport</td><td class="py-1.5 text-right mono">${calc.flightcases * calc.cab.caseKg} kg</td></tr>
+
+              <tr><td class="py-1.5 mono font-bold">${calc.totalDataHomeruns}×</td><td class="py-1.5">CAT6a Shielded Data Homerun (30m) [${calc.cab.dataConn}]</td><td class="py-1.5 text-slate-400">Signal</td><td class="py-1.5 text-right mono">${calc.totalDataHomeruns * 2} kg</td></tr>
+              <tr><td class="py-1.5 mono font-bold">${calc.dataJumpers}×</td><td class="py-1.5">Data Link Jumper (0.8m) [${calc.cab.dataConn}] (+${Math.max(1, Math.ceil(calc.dataJumpers * 0.1))} spares)</td><td class="py-1.5 text-slate-400">Signal</td><td class="py-1.5 text-right mono">${Math.ceil(calc.dataJumpers * 0.12)} kg</td></tr>
+              <tr><td class="py-1.5 mono font-bold">${calc.powerChains.length}×</td><td class="py-1.5">Power Feed Cable (Schuko/CEE ↔ ${calc.cab.powerConn}, 3m–10m)</td><td class="py-1.5 text-slate-400">Power</td><td class="py-1.5 text-right mono">${calc.powerChains.length * 1.3} kg</td></tr>
+              <tr><td class="py-1.5 mono font-bold">${calc.powerJumpers}×</td><td class="py-1.5">Power-Link Jumper (0.6m) [${calc.cab.powerConn}]</td><td class="py-1.5 text-slate-400">Power</td><td class="py-1.5 text-right mono">${Math.ceil(calc.powerJumpers * 0.22)} kg</td></tr>
+              ${calc.flightbars25m > 0 ? `<tr><td class="py-1.5 mono font-bold">${calc.flightbars25m}×</td><td class="py-1.5">Flightbar 2.5m</td><td class="py-1.5 text-slate-400">Rigging</td><td class="py-1.5 text-right mono">${calc.flightbars25m * 25} kg</td></tr>` : ''}
+              ${calc.flightbars15m > 0 ? `<tr><td class="py-1.5 mono font-bold">${calc.flightbars15m}×</td><td class="py-1.5">Flightbar 1.5m</td><td class="py-1.5 text-slate-400">Rigging</td><td class="py-1.5 text-right mono">${calc.flightbars15m * 16} kg</td></tr>` : ''}
+            `).join('')}
+            <tr class="font-bold bg-surface-900/50">
+              <td class="py-2" colspan="3">TOTAL PACKED TRUCK WEIGHT (Panels + Cases + Rigging)</td>
+              <td class="py-2 text-right mono">${totPackedKg.toLocaleString()} kg</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- Section 4: Venue & Safety Requirements -->
+    <div class="space-y-3">
+      <h3 class="text-sm font-bold uppercase tracking-wider text-violet-400 border-b border-slate-800 pb-1.5">4. Venue Power, Rigging &amp; Safety Requirements</h3>
+      <div class="rider-card bg-surface-950 border border-slate-800 rounded-xl p-4 text-xs space-y-2 leading-relaxed">
+        <p><strong>1. Electrical Supply:</strong> Venue must provide <strong>${totCircuits}× dedicated C-curve breaker circuits</strong> (${calcs[0].calc.pwrSpec.label}) within 15m of stage/wall position. Peak load: <strong>${(totMaxW / 1000).toFixed(2)} kW</strong>; typical show average: <strong>${(totAvgW / 1000).toFixed(2)} kW</strong>. Balanced 3-phase distro (CEE 32A/63A) required.</p>
+        <p><strong>2. Structural &amp; Rigging:</strong> All flown walls must be rigged by certified riggers in accordance with DIN EN 1991-1-4 / local structural codes. All connections must be secured with secondary safety bonds. Outdoor or hall-wind exposed walls require rear wind bracing / ballast calculations.</p>
+        <p><strong>3. Control &amp; Signal:</strong> FOH Video Control requires 1× 16A clean power circuit and clear line-of-sight to main LED surfaces. Primary &amp; backup CAT6a/Fiber runs must be protected from foot traffic.</p>
+      </div>
+    </div>
+  </div>`;
+
+  document.getElementById('rider-document').innerHTML = html;
+  renderStage3DSVG('rider-stage-3d');
+  renderStage2DSVG('rider-stage-2d', false);
+  // Render 3D View, 2D Data Map, 2D Power Map, Processor Diagram, and Raster Comparison for each wall
+  calcs.forEach(({ wall, calc }) => {
+    renderWall3DSVG(wall, calc, `rider-3d-${wall.id}`);
+    renderWallMapSVG(wall, calc, 'data', `rider-data-${wall.id}`, false);
+    renderWallMapSVG(wall, calc, 'power', `rider-power-${wall.id}`, false);
+    renderProcessorSVG(calc, `rider-proc-${wall.id}`);
+    renderRasterSVG(calc, `rider-raster-${wall.id}`);
+  });
+}
+
+// ============================================================================
+// 10. HELPERS & INITIALIZATION
+// ============================================================================
+function escapeHtml(str) {
+  return String(str || '').replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
+}
+
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.remove('hidden');
+  clearTimeout(t._timer);
+  t._timer = setTimeout(() => t.classList.add('hidden'), 2600);
+}
+
+function switchTab(tab) {
+  state.activeTab = tab;
+  document.querySelectorAll('.tab-view').forEach(el => el.classList.add('hidden'));
+  document.getElementById(`view-${tab}`).classList.remove('hidden');
+
+  document.querySelectorAll('.nav-tab').forEach(btn => {
+    const act = btn.dataset.tab === tab;
+    btn.className = `nav-tab flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium transition-all whitespace-nowrap ${act ? 'bg-violet-600 text-white shadow' : 'text-slate-400 hover:text-white'}`;
+  });
+
+  // Show wall selector bar on studio, playback, engineering
+  const bar = document.getElementById('wall-tabs-bar');
+  if (tab === 'wizard' || tab === 'rider') bar.classList.add('hidden');
+  else bar.classList.remove('hidden');
+
+  renderAll();
+}
+
+function renderAll() {
+  renderWallTabs();
+  if (state.activeTab === 'wizard') updateWizardPreview();
+  if (state.activeTab === 'studio') renderStudio();
+  if (state.activeTab === 'playback') updatePlaybackUI();
+  if (state.activeTab === 'engineering') renderEngineering();
+  if (state.activeTab === 'rider') renderTechRider();
+}
+
+window.addEventListener('pointermove', e => {
+  if (!activeStageDrag) return;
+  const dxM = (e.clientX - activeStageDrag.startClientX) * activeStageDrag.scaleToM;
+  const dyM = -(e.clientY - activeStageDrag.startClientY) * activeStageDrag.scaleToM;
+  const w = state.walls.find(x => x.id === activeStageDrag.wallId);
+  if (w) {
+    w.stageX = Math.round((activeStageDrag.origX + dxM) * 4) / 4;
+    w.stageY = Math.max(0, Math.round((activeStageDrag.origY + dyM) * 4) / 4);
+    const sx = document.getElementById('cfg-stage-x');
+    const sy = document.getElementById('cfg-stage-y');
+    if (sx) sx.value = w.stageX;
+    if (sy) sy.value = w.stageY;
+    renderStage2DSVG(activeStageDrag.targetElId, true);
+  }
+});
+
+const finishStageDrag = () => {
+  if (activeStageDrag) {
+    activeStageDrag = null;
+    renderAll();
+  }
+};
+window.addEventListener('pointerup', finishStageDrag);
+window.addEventListener('pointercancel', finishStageDrag);
+
+function init() {
+  // Populate selects
+  const cabSel = document.getElementById('cfg-cabinet');
+  cabSel.innerHTML = CABINETS.map(c => `<option value="${c.id}">${c.name} — ${c.widthMm}×${c.heightMm}mm (${c.pxW}×${c.pxH}px)</option>`).join('');
+
+  const procSel = document.getElementById('cfg-processor');
+  procSel.innerHTML = PROCESSORS.map(p => `<option value="${p.id}">${p.name} (${p.ports} ports, ${(p.maxPixels / 1e6).toFixed(1)}M px)</option>`).join('');
+
+  // Nav tabs
+  document.querySelectorAll('.nav-tab').forEach(btn => {
+    btn.addEventListener('click', () => switchTab(btn.dataset.tab));
+  });
+
+  // Wall management buttons
+  document.getElementById('btn-add-wall').addEventListener('click', () => {
+    const id = 'wall-' + Date.now();
+    state.walls.push({
+      id,
+      name: `LED Wall ${state.walls.length + 1}`,
+      cabinetId: 'ledtek-p3bl',
+      cols: 8,
+      rows: 3,
+      mount: 'flown',
+      curveDeg: 0,
+      stageX: state.walls.reduce((mx, w) => Math.max(mx, (w.stageX || 0) + calculateWall(w).widthM + 1), 0),
+      stageY: 1.5,
+      assignedProcId: state.processors[0].id,
+      processorId: state.processors[0].modelId,
+      dataPattern: 'h-snake-tl',
+      bitDepth: 8,
+      redundancy: false,
+      powerSpecKey: '230-16',
+      cabsPerPowerOverride: 'auto',
+      customCab: { widthMm: 500, heightMm: 500, pxW: 128, pxH: 128, maxPowerW: 180, avgPowerW: 60, weightKg: 8.0, pitchMm: 3.91 }
+    });
+    state.activeWallId = id;
+    renderAll();
+    showToast('Added new LED wall');
+  });
+
+  document.getElementById('btn-dup-wall').addEventListener('click', () => {
+    const w = getActiveWall();
+    const copy = JSON.parse(JSON.stringify(w));
+    copy.id = 'wall-' + Date.now();
+    copy.name = w.name + ' (Copy)';
+    state.walls.push(copy);
+    state.activeWallId = copy.id;
+    renderAll();
+    showToast('Duplicated wall');
+  });
+
+  document.getElementById('btn-del-wall').addEventListener('click', () => {
+    if (state.walls.length <= 1) {
+      showToast('At least 1 LED wall is required');
+      return;
+    }
+    state.walls = state.walls.filter(w => w.id !== state.activeWallId);
+    state.activeWallId = state.walls[0].id;
+    renderAll();
+    showToast('Removed wall');
+  });
+
+  // Studio bindings
+  const bindVal = (id, key, isNum = false) => {
+    document.getElementById(id).addEventListener('input', e => {
+      const w = getActiveWall();
+      w[key] = isNum ? (parseFloat(e.target.value) || 0) : e.target.value;
+      renderAll();
+    });
+  };
+  bindVal('cfg-name', 'name');
+  bindVal('cfg-cabinet', 'cabinetId');
+  bindVal('cfg-cols', 'cols', true);
+  bindVal('cfg-rows', 'rows', true);
+  bindVal('cfg-mount', 'mount');
+  bindVal('cfg-curve', 'curveDeg', true);
+  bindVal('cfg-stage-x', 'stageX', true);
+  bindVal('cfg-stage-y', 'stageY', true);
+  document.getElementById('cfg-combine-power').addEventListener('change', e => { state.combinePower = e.target.checked; renderAll(); });
+  document.getElementById('cfg-combine-signal').addEventListener('change', e => { state.combineSignal = e.target.checked; renderAll(); });
+  document.getElementById('btn-auto-align').addEventListener('click', () => {
+    let curX = 0;
+    state.walls.forEach(w => {
+      const c = calculateWall(w);
+      w.stageX = Number(curX.toFixed(2));
+      w.stageY = 1.5;
+      curX += c.widthM + 1.0;
+    });
+    renderAll();
+    showToast('Auto-aligned all walls side-by-side on stage');
+  });
+  document.getElementById('cfg-assigned-proc').addEventListener('change', e => {
+    const w = getActiveWall();
+    w.assignedProcId = e.target.value;
+    const pu = getWallProcUnit(w);
+    w.processorId = pu.modelId;
+    renderAll();
+  });
+
+  document.getElementById('cfg-processor').addEventListener('change', e => {
+    const w = getActiveWall();
+    const pu = getWallProcUnit(w);
+    pu.modelId = e.target.value;
+    w.processorId = e.target.value;
+    renderAll();
+  });
+
+  document.getElementById('btn-add-proc').addEventListener('click', () => {
+    const idx = state.processors.length + 1;
+    const id = 'proc-' + Date.now();
+    state.processors.push({ id, name: `Processor #${idx} (Rack ${idx})`, modelId: 'novastar-mctrl4k' });
+    const w = getActiveWall();
+    w.assignedProcId = id;
+    w.processorId = 'novastar-mctrl4k';
+    renderAll();
+    showToast(`Added Processor #${idx} and assigned to ${w.name}`);
+  });
+
+  document.getElementById('btn-del-proc').addEventListener('click', () => {
+    if (state.processors.length <= 1) return;
+    const w = getActiveWall();
+    const removeId = w.assignedProcId;
+    state.processors = state.processors.filter(p => p.id !== removeId);
+    const fallback = state.processors[0];
+    state.walls.forEach(wall => {
+      if (wall.assignedProcId === removeId) {
+        wall.assignedProcId = fallback.id;
+        wall.processorId = fallback.modelId;
+      }
+    });
+    renderAll();
+    showToast('Removed processor; walls reassigned to ' + fallback.name);
+  });
+  bindVal('cfg-data-pattern', 'dataPattern');
+  bindVal('cfg-bitdepth', 'bitDepth', true);
+  bindVal('cfg-power-spec', 'powerSpecKey');
+  bindVal('cfg-cabs-per-power', 'cabsPerPowerOverride');
+
+  document.getElementById('cfg-redundancy').addEventListener('change', e => {
+    getActiveWall().redundancy = e.target.checked;
+    renderAll();
+  });
+
+  ['cust-w-mm', 'cust-h-mm', 'cust-px-w', 'cust-px-h', 'cust-max-w', 'cust-kg'].forEach(id => {
+    document.getElementById(id).addEventListener('input', () => {
+      const w = getActiveWall();
+      w.customCab.widthMm = parseInt(document.getElementById('cust-w-mm').value) || 500;
+      w.customCab.heightMm = parseInt(document.getElementById('cust-h-mm').value) || 500;
+      w.customCab.pxW = parseInt(document.getElementById('cust-px-w').value) || 128;
+      w.customCab.pxH = parseInt(document.getElementById('cust-px-h').value) || 128;
+      w.customCab.maxPowerW = parseInt(document.getElementById('cust-max-w').value) || 180;
+      w.customCab.avgPowerW = Math.round(w.customCab.maxPowerW * 0.3);
+      w.customCab.weightKg = parseFloat(document.getElementById('cust-kg').value) || 8;
+      renderAll();
+    });
+  });
+
+  document.getElementById('btn-cols-dec').addEventListener('click', () => { const w = getActiveWall(); w.cols = Math.max(1, w.cols - 1); renderAll(); });
+  document.getElementById('btn-cols-inc').addEventListener('click', () => { const w = getActiveWall(); w.cols = Math.min(60, w.cols + 1); renderAll(); });
+  document.getElementById('btn-rows-dec').addEventListener('click', () => { const w = getActiveWall(); w.rows = Math.max(1, w.rows - 1); renderAll(); });
+  document.getElementById('btn-rows-inc').addEventListener('click', () => { const w = getActiveWall(); w.rows = Math.min(30, w.rows + 1); renderAll(); });
+
+  document.querySelectorAll('.map-layer-btn').forEach(btn => {
+    btn.addEventListener('click', () => { state.mapLayer = btn.dataset.layer; renderStudio(); });
+  });
+
+  // Wizard bindings
+  renderWizardMountCards('flown');
+  ['wiz-name', 'wiz-env', 'wiz-width', 'wiz-height', 'wiz-dist', 'wiz-power'].forEach(id => {
+    document.getElementById(id).addEventListener('input', updateWizardPreview);
+  });
+  document.querySelectorAll('.wiz-ar-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const [rw, rh] = btn.dataset.ar.split(':').map(Number);
+      const w = parseFloat(document.getElementById('wiz-width').value) || 6;
+      document.getElementById('wiz-height').value = (Math.round((w * (rh / rw)) * 2) / 2).toFixed(1);
+      updateWizardPreview();
+    });
+  });
+  document.getElementById('btn-wiz-apply').addEventListener('click', () => {
+    const { wall } = getWizardRecommendation();
+    wall.id = 'wall-' + Date.now();
+    wall.assignedProcId = state.processors[0].id;
+    wall.customCab = { widthMm: 500, heightMm: 500, pxW: 128, pxH: 128, maxPowerW: 180, avgPowerW: 60, weightKg: 8.0, pitchMm: 3.91 };
+    state.walls.push(wall);
+    state.activeWallId = wall.id;
+    switchTab('studio');
+    showToast(`Created "${wall.name}"`);
+  });
+  document.getElementById('btn-wiz-update-active').addEventListener('click', () => {
+    const { wall } = getWizardRecommendation();
+    const cur = getActiveWall();
+    Object.assign(cur, wall, { id: cur.id });
+    switchTab('studio');
+    showToast(`Updated "${cur.name}"`);
+  });
+
+  // Playback bindings
+  document.querySelectorAll('.pat-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      state.playback.pattern = btn.dataset.pat;
+      updatePlaybackUI();
+    });
+  });
+  document.getElementById('pb-brightness').addEventListener('input', e => {
+    state.playback.brightness = parseInt(e.target.value);
+    document.getElementById('pb-bright-val').textContent = e.target.value + '%';
+    updatePlaybackUI();
+  });
+  document.getElementById('pb-show-seams').addEventListener('change', e => { state.playback.showSeams = e.target.checked; });
+  document.getElementById('pb-show-ports').addEventListener('change', e => { state.playback.showPorts = e.target.checked; });
+  document.getElementById('btn-pb-toggle').addEventListener('click', () => {
+    state.playback.playing = !state.playback.playing;
+    const vid = document.getElementById('pb-hidden-video');
+    if (state.playback.mediaType === 'video') {
+      if (state.playback.playing) vid.play(); else vid.pause();
+    }
+    document.getElementById('pb-toggle-text').textContent = state.playback.playing ? 'Pause Playback' : 'Resume Playback';
+  });
+  document.getElementById('btn-pb-fit').addEventListener('click', () => {
+    state.playback.fitMode = state.playback.fitMode === 'cover' ? 'contain' : 'cover';
+    showToast(`Media fit: ${state.playback.fitMode}`);
+  });
+  document.getElementById('pb-media-upload').addEventListener('change', e => {
+    const file = e.target.files[0];
+    if (!file) return;
+    document.getElementById('pb-file-label').textContent = file.name;
+    const url = URL.createObjectURL(file);
+    if (file.type.startsWith('video/')) {
+      const vid = document.getElementById('pb-hidden-video');
+      vid.src = url;
+      vid.play();
+      state.playback.mediaType = 'video';
+      state.playback.pattern = 'custom-media';
+    } else if (file.type.startsWith('image/')) {
+      const img = new Image();
+      img.onload = () => {
+        state.playback.mediaImg = img;
+        state.playback.mediaType = 'image';
+        state.playback.pattern = 'custom-media';
+      };
+      img.src = url;
+    }
+    updatePlaybackUI();
+  });
+
+  // Rider metadata & export
+  ['rider-event', 'rider-venue', 'rider-contact', 'rider-date'].forEach(id => {
+    document.getElementById(id).addEventListener('input', e => {
+      const k = id.replace('rider-', '');
+      state.riderMeta[k] = e.target.value;
+      renderTechRider();
+    });
+  });
+  document.getElementById('btn-print-rider').addEventListener('click', () => window.print());
+  document.getElementById('btn-export-json').addEventListener('click', () => {
+    const payload = {
+      meta: state.riderMeta,
+      walls: state.walls.map(w => ({ config: w, calculations: calculateWall(w) }))
+    };
+    const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = `LED_Tech_Rider_${(state.riderMeta.event || 'Show').replace(/\s+/g, '_')}.json`;
+    a.click();
+    showToast('Exported Tech Rider JSON');
+  });
+
+  // Start on Wall & Mapping Studio
+  switchTab('studio');
+  lucide.createIcons();
+}
+
+window.addEventListener('DOMContentLoaded', init);
+</script>
+</body>
+</html>
